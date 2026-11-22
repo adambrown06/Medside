@@ -16,4 +16,4 @@ python -m app.cli score ../content/fixtures/chest-pain-58m.json
 API: copy `.env.example` to `.env`, set `FACULTY_CODE`, then
 `uvicorn app.api:create_app --factory` and open `/docs`.
 
-Defaults use fake voice and scoring, so nothing is billed. See [architecture](docs/ARCHITECTURE.md).
+Defaults use fake voice and scoring, so nothing is billed. See [architecture](docs/ARCHITECTURE.md) and [handoff](docs/HANDOFF.md).
