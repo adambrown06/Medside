@@ -21,6 +21,7 @@ export function FacultyVerifier() {
     Record<string, { action: "approved" | "overridden"; reason?: string }>
   >({});
   const [overridePickerOpen, setOverridePickerOpen] = useState(false);
+  const [finalBand, setFinalBand] = useState(encounter.aiDraft.suggestedBand);
   const [feedbackDraft, setFeedbackDraft] = useState(encounter.aiDraft.overallFeedback);
   const [released, setReleased] = useState(false);
 
@@ -91,6 +92,58 @@ export function FacultyVerifier() {
       </header>
 
       <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8 space-y-6">
+        {/* Instant 4-Cell Clinical Decision Snapshot */}
+        <dl className="grid grid-cols-2 lg:grid-cols-4 border border-rule bg-paper-elevated divide-y lg:divide-y-0 lg:divide-x divide-rule reveal reveal-1">
+          <div className="p-4">
+            <dt className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+              STUDENT &amp; STATION
+            </dt>
+            <dd className="text-sm font-medium text-ink mt-1">
+              {encounter.studentId} · {encounter.cohort}
+            </dd>
+            <p className="text-xs text-ink-muted mt-0.5">
+              {encounter.caseTitle} ({formatTime(encounter.durationSec)})
+            </p>
+          </div>
+          <div className="p-4">
+            <dt className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+              EVIDENCE COVERAGE
+            </dt>
+            <dd className="text-sm font-medium text-ink mt-1">
+              {encounter.items.filter((i) => i.aiStatus === "met").length} / {encounter.items.length}{" "}
+              AI Verified
+            </dd>
+            <p className="text-xs text-ink-muted mt-0.5">
+              {encounter.items.filter((i) => i.aiStatus !== "met").length} needing faculty check
+            </p>
+          </div>
+          <div className="p-4">
+            <dt className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+              AI SUGGESTED BAND
+            </dt>
+            <dd className="text-sm font-medium text-ink mt-1">{encounter.aiDraft.suggestedBand}</dd>
+            <p className="text-[11px] font-stamp text-highlight mt-0.5">AI DRAFT · AWAITING REVIEW</p>
+          </div>
+          <div className="p-4">
+            <dt className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+              FACULTY FINAL BAND
+            </dt>
+            <dd className="mt-1">
+              <select
+                value={finalBand}
+                onChange={(e) => setFinalBand(e.target.value)}
+                aria-label="Faculty final formative band"
+                className="w-full border border-rule-strong bg-paper px-2 py-1 text-xs font-stamp text-ink focus:border-accent focus:outline-none"
+              >
+                <option value="Distinction">Distinction</option>
+                <option value="Proficient — Targeted Follow-Up">Proficient — Targeted Follow-Up</option>
+                <option value="Developing — Review Emotional Pacing">Developing — Review Emotional Pacing</option>
+                <option value="Needs Guided Remediation">Needs Guided Remediation</option>
+              </select>
+            </dd>
+          </div>
+        </dl>
+
         {/* AI-Generated Pre-Grade Summary & Overall Feedback Suggestion Banner */}
         <section className="border border-rule bg-paper-elevated p-6 space-y-4 reveal reveal-1">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">

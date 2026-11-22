@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { VoiceTrace, type VoiceState } from "@/components/ui/voice-trace";
 import { formatTime } from "@/components/ui/audio-player";
 import { SupportModal } from "@/components/student/SupportModal";
-import { CORE_CASES, generatePatientReply } from "@/data/studentCases";
+import { generatePatientReply } from "@/data/studentCases";
+import { getAllStudentCases } from "@/data/caseStore";
 
 type Stage = "door" | "interview" | "note" | "submitted";
 
@@ -33,7 +34,8 @@ export function StudentEncounterFlow() {
     } | null
   )?.customConfig;
 
-  const baseCase = CORE_CASES.find((c) => c.id === caseId) ?? CORE_CASES[0];
+  const allCases = getAllStudentCases();
+  const baseCase = allCases.find((c) => c.id === caseId) ?? allCases[0];
 
   const [stage, setStage] = useState<Stage>("door");
   const [supportOpen, setSupportOpen] = useState(false);

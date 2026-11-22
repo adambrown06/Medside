@@ -10,6 +10,7 @@ import { StudentHub } from "@/pages/student/StudentHub";
 import { StudentEncounterFlow } from "@/pages/student/StudentEncounterFlow";
 import { FacultyQueue } from "@/pages/faculty/FacultyQueue";
 import { FacultyVerifier } from "@/pages/faculty/FacultyVerifier";
+import { FacultyCases } from "@/pages/faculty/FacultyCases";
 
 type ReviewItemId = "c-open" | "q-onset" | "q-associated" | "c-empathy" | "q-radiation";
 
@@ -617,6 +618,7 @@ export default function App() {
         <Route path="/student/encounter/:caseId" element={<StudentEncounterFlow />} />
         <Route path="/faculty" element={<FacultyLogin />} />
         <Route path="/faculty/queue" element={<FacultyQueue />} />
+        <Route path="/faculty/cases" element={<FacultyCases />} />
         <Route path="/faculty/review/:encounterId" element={<FacultyVerifier />} />
       </Routes>
     </BrowserRouter>

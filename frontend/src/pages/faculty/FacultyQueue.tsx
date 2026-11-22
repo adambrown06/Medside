@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -5,24 +6,36 @@ import { FACULTY_ENCOUNTERS } from "@/data/facultyQueue";
 
 export function FacultyQueue() {
   const navigate = useNavigate();
+  const [caseFilter, setCaseFilter] = useState("ALL");
+
+  const caseTitles = ["ALL", ...Array.from(new Set(FACULTY_ENCOUNTERS.map((e) => e.caseTitle)))];
+  const filtered =
+    caseFilter === "ALL"
+      ? FACULTY_ENCOUNTERS
+      : FACULTY_ENCOUNTERS.filter((e) => e.caseTitle === caseFilter);
 
   return (
     <div className="min-h-screen bg-paper text-ink">
       <header className="border-b border-rule bg-paper sticky top-0 z-20">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-          <div className="flex items-baseline gap-3">
+          <div className="flex items-baseline gap-6">
             <Link to="/" className="font-serif text-lg font-medium text-ink">
               Clinical Reasoning Simulator
             </Link>
-            <span className="font-stamp text-[11px] uppercase tracking-[0.08em] text-ink-muted">
-              Faculty Review Console
-            </span>
+            <nav aria-label="Faculty sections" className="flex items-center gap-5 text-xs font-stamp uppercase tracking-wider">
+              <Link to="/faculty/queue" className="text-accent border-b border-accent pb-0.5">
+                Review Queue
+              </Link>
+              <Link to="/faculty/cases" className="text-ink-muted hover:text-ink">
+                Case Library
+              </Link>
+            </nav>
           </div>
 
           <div className="flex items-center gap-3">
-            <Link to="/student">
-              <Button variant="ghost" size="sm">
-                Student Portal
+            <Link to="/faculty/cases">
+              <Button variant="primary" size="sm">
+                + Create Case
               </Button>
             </Link>
             <Link to="/faculty">
@@ -68,9 +81,28 @@ export function FacultyQueue() {
           </dl>
         </section>
 
+        {/* Filter Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {caseTitles.map((title) => (
+              <Button
+                key={title}
+                size="sm"
+                variant={caseFilter === title ? "primary" : "secondary"}
+                onClick={() => setCaseFilter(title)}
+              >
+                {title === "ALL" ? "All Cases" : title}
+              </Button>
+            ))}
+          </div>
+          <span className="font-stamp text-xs text-ink-muted">
+            SHOWING {filtered.length} OF {FACULTY_ENCOUNTERS.length} ENCOUNTERS
+          </span>
+        </div>
+
         {/* Queue List */}
         <section className="reveal reveal-2 divide-y divide-rule border-t border-b border-rule bg-paper-elevated">
-          {FACULTY_ENCOUNTERS.map((enc) => {
+          {filtered.map((enc) => {
             const flaggedCount = enc.items.filter(
               (i) => i.aiStatus === "flagged" || i.aiStatus === "not_found",
             ).length;

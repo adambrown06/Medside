@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CORE_CASES, CUSTOMIZER_OPTIONS } from "@/data/studentCases";
+import { CUSTOMIZER_OPTIONS } from "@/data/studentCases";
+import { getAllStudentCases } from "@/data/caseStore";
 
 export function StudentHub() {
   const navigate = useNavigate();
+  const cases = getAllStudentCases();
   const studentId = sessionStorage.getItem("crs_student_id") || "STU-2041";
   const cohort = sessionStorage.getItem("crs_student_cohort") || "MS2-FALL";
 
@@ -78,7 +80,7 @@ export function StudentHub() {
             </p>
           </div>
           <div className="font-stamp text-xs text-ink-muted space-y-1 text-left sm:text-right">
-            <p className="text-ink">3 ASSIGNED STATIONS AVAILABLE</p>
+            <p className="text-ink">{cases.length} ASSIGNED STATIONS AVAILABLE</p>
             <p>VOICE OR TEXT-ONLY MODE SUPPORTED</p>
           </div>
         </section>
@@ -128,7 +130,7 @@ export function StudentHub() {
           </div>
 
           <div className="divide-y divide-rule border-t border-b border-rule bg-paper-elevated">
-            {CORE_CASES.map((c, idx) => (
+            {cases.map((c, idx) => (
               <div
                 key={c.id}
                 className="grid grid-cols-1 gap-4 p-6 md:grid-cols-12 md:items-center hover:bg-paper-recessed/35 transition-colors"

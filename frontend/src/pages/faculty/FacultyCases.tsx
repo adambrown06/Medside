@@ -1,0 +1,377 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  getAllFacultyCases,
+  saveFacultyCase,
+  type FacultyCaseMetadata,
+} from "@/data/caseStore";
+
+export function FacultyCases() {
+  const [cases, setCases] = useState<FacultyCaseMetadata[]>(() => getAllFacultyCases());
+  const [showCreate, setShowCreate] = useState(false);
+
+  // Authoring form state
+  const [title, setTitle] = useState("");
+  const [specialty, setSpecialty] = useState("Internal Medicine");
+  const [setting, setSetting] = useState("Outpatient Clinic · Room 2");
+  const [durationMin, setDurationMin] = useState(8);
+  const [patientName, setPatientName] = useState("");
+  const [patientAge, setPatientAge] = useState(52);
+  const [patientSex, setPatientSex] = useState("Female");
+  const [chiefComplaint, setChiefComplaint] = useState("");
+  const [openingLine, setOpeningLine] = useState("");
+  const [primaryDiagnosis, setPrimaryDiagnosis] = useState("");
+  const [redFlagsText, setRedFlagsText] = useState("");
+  const [formError, setFormError] = useState("");
+  const [justPublished, setJustPublished] = useState("");
+
+  const handlePublish = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !patientName.trim() || !chiefComplaint.trim() || !primaryDiagnosis.trim()) {
+      setFormError("Fill in Case Title, Patient Name, Chief Complaint, and Primary Diagnosis.");
+      return;
+    }
+
+    const slug = `${title
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "")}-${patientAge}${patientSex[0].toLowerCase()}`;
+
+    const newRecord: FacultyCaseMetadata = {
+      schoolScope: "School & Platform",
+      rubricStatus: "Draft",
+      primaryDiagnosis: primaryDiagnosis.trim(),
+      redFlags: redFlagsText
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      caseData: {
+        id: slug,
+        title: title.trim(),
+        setting: setting.trim(),
+        specialty: specialty.trim(),
+        durationMin,
+        assignedBySchool: true,
+        patient: {
+          name: patientName.trim(),
+          age: patientAge,
+          sex: patientSex,
+          demeanor: "Composed, attentive",
+          openingLine:
+            openingLine.trim() ||
+            `Hello doctor, I came in today because of ${chiefComplaint.trim().toLowerCase()}.`,
+        },
+        vitals: {
+          bp: "128/80",
+          hr: "84 bpm",
+          rr: "16 /min",
+          spo2: "98% RA",
+          temp: "98.6 °F",
+        },
+        chiefComplaint: chiefComplaint.trim(),
+        expectations: [
+          { domain: "History", text: "Elicit focused symptom timeline, triggers, and red flags." },
+          { domain: "Communication", text: "Open with an unhurried prompt and respond to cues." },
+          { domain: "Reasoning", text: "Provide a prioritized differential and initial workup." },
+        ],
+        sampleReplies: [
+          {
+            keywords: ["start", "when", "pain", "feel", "worse", "symptom"],
+            reply: "It started a couple of days ago and has been gradually getting harder to ignore.",
+          },
+          {
+            keywords: ["worr", "scare", "concern", "family"],
+            reply: "I’m mostly worried this could be something serious that keeps me from work.",
+          },
+        ],
+      },
+    };
+
+    saveFacultyCase(newRecord);
+    setCases(getAllFacultyCases());
+    setJustPublished(title.trim());
+    setShowCreate(false);
+    setFormError("");
+    setTitle("");
+    setPatientName("");
+    setChiefComplaint("");
+    setOpeningLine("");
+    setPrimaryDiagnosis("");
+    setRedFlagsText("");
+  };
+
+  return (
+    <div className="min-h-screen bg-paper text-ink">
+      <header className="border-b border-rule bg-paper sticky top-0 z-20">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+          <div className="flex items-baseline gap-6">
+            <Link to="/" className="font-serif text-lg font-medium text-ink">
+              Clinical Reasoning Simulator
+            </Link>
+            <nav aria-label="Faculty sections" className="flex items-center gap-5 text-xs font-stamp uppercase tracking-wider">
+              <Link to="/faculty/queue" className="text-ink-muted hover:text-ink">
+                Review Queue
+              </Link>
+              <Link to="/faculty/cases" className="text-accent border-b border-accent pb-0.5">
+                Case Library
+              </Link>
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Link to="/student/hub">
+              <Button variant="ghost" size="sm">
+                Preview Student Hub
+              </Button>
+            </Link>
+            <Link to="/faculty">
+              <Button variant="secondary" size="sm">
+                Sign Out
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 space-y-10">
+        {/* Header */}
+        <section className="reveal reveal-1 flex flex-wrap items-end justify-between gap-6 border-b border-rule pb-8">
+          <div className="space-y-2 max-w-2xl">
+            <p className="type-label text-accent">School &amp; Platform Database</p>
+            <h1 className="type-display">Clinical case library.</h1>
+            <p className="text-sm text-ink-muted leading-relaxed">
+              Cases authored here publish directly to your school’s Student Hub and the platform
+              case catalog while keeping scoring keys strictly isolated from students and voice
+              agents.
+            </p>
+          </div>
+          <Button variant="primary" onClick={() => setShowCreate((s) => !s)}>
+            {showCreate ? "Close Authoring Form" : "+ Create New Case"}
+          </Button>
+        </section>
+
+        {justPublished && (
+          <div className="border border-accent/40 bg-accent-tint px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <span className="font-stamp text-xs text-accent">
+              PUBLISHED “{justPublished.toUpperCase()}” TO SCHOOL CASE DATABASE &amp; STUDENT HUB
+            </span>
+            <Link to="/student/hub" className="link-rule font-stamp text-xs text-accent">
+              View in Student Hub →
+            </Link>
+          </div>
+        )}
+
+        {/* Create New Case Form */}
+        {showCreate && (
+          <form
+            onSubmit={handlePublish}
+            className="border border-ink bg-paper-elevated p-6 space-y-6 reveal reveal-1"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-3">
+              <h2 className="type-heading">Author new clinical station</h2>
+              <span className="font-stamp text-[11px] text-ink-muted">
+                AUTO-SYNCS TO ALL SCHOOL STUDENT SECTIONS
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="space-y-1 sm:col-span-2">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Case Title
+                </span>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Right lower quadrant abdominal pain"
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Specialty
+                </span>
+                <input
+                  type="text"
+                  value={specialty}
+                  onChange={(e) => setSpecialty(e.target.value)}
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Window (Minutes)
+                </span>
+                <input
+                  type="number"
+                  min={4}
+                  max={30}
+                  value={durationMin}
+                  onChange={(e) => setDurationMin(Number(e.target.value))}
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm font-stamp text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Patient Name
+                </span>
+                <input
+                  type="text"
+                  value={patientName}
+                  onChange={(e) => setPatientName(e.target.value)}
+                  placeholder="e.g. David Chen"
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Age
+                </span>
+                <input
+                  type="number"
+                  min={18}
+                  max={99}
+                  value={patientAge}
+                  onChange={(e) => setPatientAge(Number(e.target.value))}
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm font-stamp text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Sex
+                </span>
+                <select
+                  value={patientSex}
+                  onChange={(e) => setPatientSex(e.target.value)}
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                >
+                  <option value="Female">Female</option>
+                  <option value="Male">Male</option>
+                </select>
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Clinical Setting
+                </span>
+                <input
+                  type="text"
+                  value={setting}
+                  onChange={(e) => setSetting(e.target.value)}
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Door Sheet Chief Complaint (Student-Visible)
+                </span>
+                <input
+                  type="text"
+                  value={chiefComplaint}
+                  onChange={(e) => setChiefComplaint(e.target.value)}
+                  placeholder="e.g. 24 hours of worsening abdominal pain and low-grade fever."
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Patient Opening Line
+                </span>
+                <input
+                  type="text"
+                  value={openingLine}
+                  onChange={(e) => setOpeningLine(e.target.value)}
+                  placeholder="Optional custom opening line…"
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+            </div>
+
+            <div className="border-t border-rule pt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-highlight">
+                  Scorer-Only Primary Diagnosis (Hidden from Voice &amp; Students)
+                </span>
+                <input
+                  type="text"
+                  value={primaryDiagnosis}
+                  onChange={(e) => setPrimaryDiagnosis(e.target.value)}
+                  placeholder="e.g. Acute appendicitis"
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-highlight">
+                  Scorer-Only Red Flags (Comma-Separated)
+                </span>
+                <input
+                  type="text"
+                  value={redFlagsText}
+                  onChange={(e) => setRedFlagsText(e.target.value)}
+                  placeholder="e.g. Periumbilical migration, Rebound tenderness, Fever"
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+            </div>
+
+            {formError && <p className="text-xs font-stamp text-highlight">{formError}</p>}
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <Button type="button" variant="secondary" onClick={() => setShowCreate(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary">
+                Publish to School &amp; Student Hub
+              </Button>
+            </div>
+          </form>
+        )}
+
+        {/* Case Catalog Table */}
+        <section className="reveal reveal-2 divide-y divide-rule border-t border-b border-rule bg-paper-elevated">
+          {cases.map((item) => (
+            <div
+              key={item.caseData.id}
+              className="grid grid-cols-1 gap-4 p-6 md:grid-cols-12 md:items-center"
+            >
+              <div className="md:col-span-5 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-serif text-xl text-ink">{item.caseData.title}</h2>
+                  <Badge variant="accent">{item.caseData.specialty}</Badge>
+                </div>
+                <p className="text-xs font-stamp text-ink-muted">
+                  {item.caseData.patient.name}, {item.caseData.patient.age}
+                  {item.caseData.patient.sex[0]} · {item.caseData.setting} · {item.caseData.durationMin} MIN
+                </p>
+              </div>
+
+              <div className="md:col-span-4 space-y-1">
+                <p className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                  SCORER KEY (ISOLATED)
+                </p>
+                <p className="text-sm font-medium text-ink">{item.primaryDiagnosis}</p>
+              </div>
+
+              <div className="md:col-span-3 flex flex-wrap md:justify-end items-center gap-2">
+                <Badge variant="draft">{item.schoolScope}</Badge>
+              </div>
+            </div>
+          ))}
+        </section>
+      </main>
+    </div>
+  );
+}
