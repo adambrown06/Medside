@@ -10,7 +10,7 @@ class Settings(BaseSettings):
 
     faculty_code: str = ""
     scorer: str = "fake"
-    scorer_model: str = "claude-opus-5-5"
+    scorer_model: str = "claude-haiku-5-5"
     database_url: str = "sqlite:///crs.db"
     content_dir: Path = ROOT / "content"
     allow_human_sessions: bool = False  # turn on only after consent/IRB is settled
