@@ -24,6 +24,7 @@ class Patient(Strict):
     sex: str
     opening_line: str
     personality: str
+    voice_id: str | None = None
 
 
 class History(Strict):

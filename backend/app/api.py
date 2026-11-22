@@ -15,6 +15,7 @@ from app.core.models import (
     Encounter,
     Note,
     Origin,
+    Persona,
     ReviewDecision,
     State,
     Strict,
@@ -45,6 +46,7 @@ class ConsentChoice(Strict):
 class VoiceSessionRequest(Strict):
     case_id: str
     consent: ConsentChoice
+    custom_persona: Persona | None = None
 
 
 def build_scorer(settings: Settings) -> Scorer:
@@ -148,12 +150,13 @@ def create_app(
         """Issue a short-lived signed URL for a live voice session using Persona only."""
         if not body.consent.practice:
             raise Forbidden("practice consent is required to start")
-        case = (
-            library.case(body.case_id)
-            if body.case_id in library.cases
-            else library.case("chest-pain-58m")
-        )
-        session = voice.start(persona(case))
+        if body.case_id in library.cases:
+            p = persona(library.case(body.case_id))
+        elif body.custom_persona is not None:
+            p = body.custom_persona
+        else:
+            p = persona(library.case("chest-pain-58m"))
+        session = voice.start(p)
         return {"session_id": session.session_id, "signed_url": session.token}
 
     @app.get("/student/{encounter_id}")

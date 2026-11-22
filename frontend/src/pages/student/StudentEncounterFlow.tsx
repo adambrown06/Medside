@@ -149,16 +149,43 @@ function StudentEncounterFlowInner() {
     setVoiceConnecting(true);
     try {
       await navigator.mediaDevices.getUserMedia({ audio: true });
-      const { signed_url } = await api.createVoiceSession(baseCase.id, {
-        version: "v1",
-        practice: consentPractice,
-        research: consentResearch,
-        licensing: consentLicensing,
-      });
+      const { signed_url } = await api.createVoiceSession(
+        baseCase.id,
+        {
+          version: "v1",
+          practice: consentPractice,
+          research: consentResearch,
+          licensing: consentLicensing,
+        },
+        {
+          case_id: baseCase.id,
+          patient: {
+            name: baseCase.patient.name,
+            age: baseCase.patient.age,
+            sex: baseCase.patient.sex.toLowerCase(),
+            opening_line: baseCase.patient.openingLine,
+            personality: customConfig?.demeanor ?? baseCase.patient.demeanor,
+            voice_id:
+              baseCase.patient.voiceId ??
+              (baseCase.patient.sex.toLowerCase() === "female"
+                ? "EXAVITQu4vr4xnSDxMaL"
+                : "TX3LPaxmHKxFdv7VOQHJ"),
+          },
+          history: {
+            volunteered: [baseCase.chiefComplaint],
+            on_request: baseCase.sampleReplies.map((r) => r.reply),
+            never_volunteer: [],
+            emotional_cues: [],
+          },
+        },
+      );
       if (!signed_url.startsWith("wss://")) {
         throw new Error("Voice backend is running in offline mode");
       }
-      await conversation.startSession({ signedUrl: signed_url });
+      await conversation.startSession({
+        signedUrl: signed_url,
+        connectionType: "websocket",
+      });
     } catch (err) {
       setVoiceConnecting(false);
       setVoiceState("idle");
@@ -475,11 +502,35 @@ function StudentEncounterFlowInner() {
             )}
 
             {!textOnlyMode && (
-              <VoiceTrace
-                state={voiceState}
-                patientName={`${baseCase.patient.name}, ${baseCase.patient.age}${baseCase.patient.sex[0]}`}
-                elapsed={formatTime(elapsedSec)}
-              />
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Badge
+                    variant={
+                      conversation.status === "connected"
+                        ? "verified"
+                        : voiceConnecting
+                          ? "triage"
+                          : "draft"
+                    }
+                  >
+                    {conversation.status === "connected"
+                      ? conversation.isSpeaking
+                        ? "VOICE CONNECTED · PATIENT SPEAKING"
+                        : "VOICE CONNECTED · MIC LIVE"
+                      : voiceConnecting
+                        ? "CONNECTING SECURE VOICE CHANNEL…"
+                        : "VOICE STANDBY"}
+                  </Badge>
+                  <span className="font-stamp text-[11px] text-ink-muted">
+                    OPEN IN CHROME/EDGE IF EMBEDDED PREVIEW MUTES AUDIO
+                  </span>
+                </div>
+                <VoiceTrace
+                  state={voiceState}
+                  patientName={`${baseCase.patient.name}, ${baseCase.patient.age}${baseCase.patient.sex[0]}`}
+                  elapsed={formatTime(elapsedSec)}
+                />
+              </div>
             )}
 
             {/* Live Caption / Dialogue Log */}

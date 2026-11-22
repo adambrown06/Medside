@@ -1,3 +1,10 @@
+export const PATIENT_VOICES = [
+  { id: "JBFqnCBsd6RMkjVDRZzb", label: "George — Mature Male (Warm)" },
+  { id: "TX3LPaxmHKxFdv7VOQHJ", label: "Liam — Adult Male (Clear)" },
+  { id: "EXAVITQu4vr4xnSDxMaL", label: "Sarah — Mature Female (Warm)" },
+  { id: "Xb7hH8MSUJpSbSDYk0k2", label: "Alice — Adult Female (Direct)" },
+] as const;
+
 export interface DoorSheetCase {
   id: string;
   title: string;
@@ -11,6 +18,7 @@ export interface DoorSheetCase {
     sex: string;
     demeanor: string;
     openingLine: string;
+    voiceId?: string;
   };
   vitals: {
     bp: string;

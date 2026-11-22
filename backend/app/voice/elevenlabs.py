@@ -86,7 +86,7 @@ def build_agent_payload(
                 },
             },
             "tts": {
-                "voice_id": voice_id,
+                "voice_id": persona.patient.voice_id or voice_id,
             },
             "turn": {
                 "turn_timeout": 10.0,

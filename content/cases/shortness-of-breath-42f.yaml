@@ -9,6 +9,7 @@ patient:
   sex: female
   opening_line: I've been having trouble catching my breath since this morning, and it hurts on my right side when I take a deep breath.
   personality: Direct, slightly winded, trying to stay composed.
+  voice_id: Xb7hH8MSUJpSbSDYk0k2
 history:
   volunteered:
     - Sudden shortness of breath starting this morning

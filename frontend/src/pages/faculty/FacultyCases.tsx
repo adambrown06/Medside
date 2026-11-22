@@ -8,6 +8,7 @@ import {
   saveFacultyCase,
   type FacultyCaseMetadata,
 } from "@/data/caseStore";
+import { PATIENT_VOICES } from "@/data/studentCases";
 
 export function FacultyCases() {
   const [cases, setCases] = useState<FacultyCaseMetadata[]>(() => getAllFacultyCases());
@@ -21,6 +22,7 @@ export function FacultyCases() {
   const [patientName, setPatientName] = useState("");
   const [patientAge, setPatientAge] = useState(52);
   const [patientSex, setPatientSex] = useState("Female");
+  const [voiceId, setVoiceId] = useState<string>(PATIENT_VOICES[2].id);
   const [chiefComplaint, setChiefComplaint] = useState("");
   const [openingLine, setOpeningLine] = useState("");
   const [primaryDiagnosis, setPrimaryDiagnosis] = useState("");
@@ -61,6 +63,7 @@ export function FacultyCases() {
           age: patientAge,
           sex: patientSex,
           demeanor: "Composed, attentive",
+          voiceId,
           openingLine:
             openingLine.trim() ||
             `Hello doctor, I came in today because of ${chiefComplaint.trim().toLowerCase()}.`,
@@ -254,6 +257,23 @@ export function FacultyCases() {
                 >
                   <option value="Female">Female</option>
                   <option value="Male">Male</option>
+                </select>
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Patient Voice (ElevenLabs)
+                </span>
+                <select
+                  value={voiceId}
+                  onChange={(e) => setVoiceId(e.target.value)}
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                >
+                  {PATIENT_VOICES.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
                 </select>
               </label>
 

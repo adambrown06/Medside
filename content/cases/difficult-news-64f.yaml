@@ -9,6 +9,7 @@ patient:
   sex: female
   opening_line: Doctor, thank you for fitting me in. The nurse said my biopsy results are back—is everything okay?
   personality: Warm, attentive, quietly bracing for bad news, speaks clearly.
+  voice_id: EXAVITQu4vr4xnSDxMaL
 history:
   volunteered:
     - Had a CT-guided lung biopsy last week after a persistent cough

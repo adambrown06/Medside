@@ -58,12 +58,38 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export interface CustomPersonaPayload {
+  case_id: string;
+  patient: {
+    name: string;
+    age: number;
+    sex: string;
+    opening_line: string;
+    personality: string;
+    voice_id?: string | null;
+  };
+  history: {
+    volunteered: string[];
+    on_request: string[];
+    never_volunteer: string[];
+    emotional_cues: string[];
+  };
+}
+
 export const api = {
   // Student endpoints
-  createVoiceSession: (caseId: string, consent: ConsentChoice) =>
+  createVoiceSession: (
+    caseId: string,
+    consent: ConsentChoice,
+    customPersona?: CustomPersonaPayload,
+  ) =>
     request<{ session_id: string; signed_url: string }>("/student/voice-session", {
       method: "POST",
-      body: JSON.stringify({ case_id: caseId, consent }),
+      body: JSON.stringify({
+        case_id: caseId,
+        consent,
+        custom_persona: customPersona ?? null,
+      }),
     }),
 
   getStudentView: (encounterId: string, studentCode: string) =>
