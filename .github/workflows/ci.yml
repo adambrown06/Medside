@@ -16,4 +16,5 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: python -m app.cli validate
+      - run: python -m app.cli probe
       - run: pytest -q

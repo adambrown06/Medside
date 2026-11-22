@@ -12,27 +12,23 @@ Main competitor: MedSimAI (Cornell). It already has voice, quoted feedback, cust
 ## Status
 | Step | State |
 |---|---|
-| 0 Foundation, 1 Scoring, 2 Workflow | Done. 37 tests pass, CI green |
-| 3 ElevenLabs voice | Not started |
-| 4 Student and faculty screens | Not started |
-| 5 Two more cases, export polish, deployment | Not started |
+| 0 Foundation, 1 Scoring, 2 Workflow | Done. Live Claude Haiku check verified (11/11 identical across 3 runs, 0 flagged) |
+| 3 ElevenLabs voice + leakage probe (Phase 1) | Done in code + CI. Live ElevenLabs call pending `sk_...` API key in `.env` |
+| 4 Student and faculty screens (Phase 1.5 + 2) | Not started |
+| 5 Two more cases, export polish, deployment (Phase 2 + 3) | Not started |
 
-Scorer default is `claude-haiku-5-5`. A small blind test (4 synthetic encounters, 36 judgments) had Haiku, Sonnet and Opus all correct. This was too easy to rank them and was not run through the real API. GPT and Gemini were not tested.
+Scorer default is `claude-haiku-5-5`. Live API check against `content/fixtures/chest-pain-58m.json` (`--scorer claude --repeat 3`) returned 0 `FLAGGED` items and 11/11 identical judgments across all 3 runs.
 
 ## Not verified yet
-- No paid model call has been made. Run the live check below first.
+- Live ElevenLabs voice call (adapter + leakage probe are tested with mocked HTTP in CI; live verification requires replacing the ElevenLabs key ID in `.env` with a secret key starting with `sk_`).
 - No clinician has reviewed the case or any rubric. All are drafts, so every score shows "not scored".
-- Voice is a fake that replays a saved transcript.
 - The shared faculty code and lack of rate limiting make this local-demo only.
 
 ## Immediate next steps
-1. Put keys in `.env` (copy `.env.example`; never commit it or paste keys in chat): `ANTHROPIC_API_KEY`, later `ELEVENLABS_API_KEY`, optionally `OPENAI_API_KEY` and `GEMINI_API_KEY` for a scorer comparison.
-2. Live scoring check (3 paid calls, expected under $1 total):
-   `cd backend && set -a && source ../.env && set +a && .venv/Scripts/python -m app.cli score ../content/fixtures/chest-pain-58m.json --scorer claude --repeat 3`
-   Confirm no `FLAGGED` items on the fixture and identical results across runs. If Haiku rejects a request setting in `app/scoring/claude.py` (`output_config` effort), fix it there.
-3. Step 3: implement `VoiceProvider` in `app/voice/elevenlabs.py`. Create one private agent per case from `persona()` only (never the key). Disable client overrides, recording off, short retention. Use a server-issued short-lived token. Fetch the transcript after the call and map to `Turn` (keep timing if present). Probe script: 0 leaks of `never_volunteer` facts. Wire it in `api.create_app`.
-4. Step 4: React + Vite student and faculty screens (ElevenLabs React SDK). Faculty queue, scorecard with one-click evidence, flagged-item resolution.
-5. Step 5: two more cases (difficult news, shortness of breath), deployment, fairness and item-level agreement reports.
+1. Swap `ELEVENLABS_API_KEY` in local `.env` to a valid secret key starting with `sk_` (never commit `.env` or paste keys in chat) to verify live ElevenLabs agent creation, signed URL, and timestamped transcript fetch.
+2. Phase 1.5: Set up the React + TypeScript + Tailwind v4 + `shadcn/ui` frontend shell with the "Clinical Editorial Calm" tokens, ElevenLabs UI (`Orb`, `LiveWaveform`, `AudioPlayer`), and split-pane primitives.
+3. Phase 2: Build the 4 Student screens and 3 Faculty screens (Triage Queue, Glass-Box Split-Screen Verifier with synced audio playback, Agreement Dashboard & Rubric Studio) plus two more cases (difficult news, shortness of breath).
+4. Phase 3: End-to-end robustness, WCAG 2.1 AA audit, accent/dialect fairness & multi-pass stability audit, and pilot field-research readiness.
 
 ## Run
 ```

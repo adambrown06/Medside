@@ -52,6 +52,22 @@ def build_scorer(settings: Settings) -> Scorer:
     raise ValueError(f"unknown scorer {settings.scorer}")
 
 
+def build_voice(settings: Settings) -> VoiceProvider:
+    if settings.voice == "elevenlabs":
+        from app.voice.elevenlabs import ElevenLabsVoice
+
+        return ElevenLabsVoice(
+            api_key=settings.elevenlabs_api_key,
+            voice_id=settings.elevenlabs_voice_id,
+            llm=settings.elevenlabs_llm,
+            record_audio=settings.voice_record_audio,
+            retention_days=settings.voice_retention_days,
+        )
+    if settings.voice == "fake":
+        return FakeVoice({k: f.turns for k, f in load_all(settings.content_dir).items()})
+    raise ValueError(f"unknown voice provider {settings.voice}")
+
+
 def create_app(
     settings: Settings | None = None,
     voice: VoiceProvider | None = None,
@@ -63,7 +79,7 @@ def create_app(
     store = Store(settings.database_url)
     library = Library(settings.content_dir)
     if voice is None:
-        voice = FakeVoice({k: f.turns for k, f in load_all(settings.content_dir).items()})
+        voice = build_voice(settings)
     encounters = EncounterService(
         store, library, voice, scorer or build_scorer(settings), settings.allow_human_sessions
     )

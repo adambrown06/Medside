@@ -46,10 +46,31 @@ def score(settings: Settings, path: Path, scorer_name: str, repeat: int) -> None
         print(f"identical across {repeat} runs: {sum(stable)}/{len(stable)} items")
 
 
+def probe(settings: Settings, case_id: str | None) -> None:
+    from app.voice.probe import audit_payload_isolation
+
+    library = Library(settings.content_dir)
+    case_ids = [case_id] if case_id else sorted(library.cases)
+    failed = False
+    for cid in case_ids:
+        case = library.case(cid)
+        report = audit_payload_isolation(case, library.rubrics_for(case))
+        status = "PASS" if report.passed else "FAIL"
+        print(f"{status} {report.case_id} ({len(report.findings)} findings)")
+        for finding in report.findings:
+            print(f"  - {finding}")
+        if not report.passed:
+            failed = True
+    if failed:
+        raise SystemExit(1)
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="crs")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("validate")
+    pr = sub.add_parser("probe")
+    pr.add_argument("case_id", nargs="?", default=None)
     s = sub.add_parser("score")
     s.add_argument("fixture", type=Path)
     s.add_argument("--scorer", choices=["fake", "claude"], default="fake")
@@ -58,6 +79,8 @@ def main() -> None:
     settings = Settings()
     if args.cmd == "validate":
         validate(settings)
+    elif args.cmd == "probe":
+        probe(settings, args.case_id)
     else:
         if args.repeat < 1:
             p.error("--repeat must be at least 1")
