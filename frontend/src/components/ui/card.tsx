@@ -1,13 +1,11 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
+/** Flat monograph sheet: 1px hairline rule, zero drop shadows, sharp data corners. */
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn(
-        "rounded-xl border border-border-hairline bg-surface-paper shadow-[0_1px_2px_rgba(20,24,31,0.04)]",
-        className,
-      )}
+      className={cn("border border-rule bg-paper-elevated", className)}
       {...props}
     />
   );
@@ -16,7 +14,10 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex items-center justify-between gap-4 border-b border-border-hairline px-5 py-4", className)}
+      className={cn(
+        "flex flex-wrap items-baseline justify-between gap-4 border-b border-rule px-5 py-3.5",
+        className,
+      )}
       {...props}
     />
   );

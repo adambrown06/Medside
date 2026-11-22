@@ -3,21 +3,21 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/40 disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 rounded-[3px] text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:pointer-events-none disabled:opacity-45 cursor-pointer",
   {
     variants: {
       variant: {
-        primary: "bg-brand-teal text-white hover:bg-brand-teal-hover shadow-xs",
+        primary: "bg-accent text-paper-elevated border border-accent hover:bg-accent-hover",
         secondary:
-          "bg-surface-paper text-ink-charcoal border border-border-hairline hover:bg-canvas-alabaster",
-        ghost: "text-ink-slate hover:text-ink-charcoal hover:bg-neutral-stone-bg",
+          "bg-transparent text-ink border border-rule-strong hover:bg-ink hover:text-paper-elevated hover:border-ink",
+        ghost: "bg-transparent text-ink-muted hover:text-ink px-1",
         safety:
-          "bg-care-rose-bg text-care-rose border border-care-rose/20 hover:bg-care-rose/10",
+          "bg-transparent text-highlight border border-highlight/50 hover:bg-highlight hover:text-paper-elevated",
       },
       size: {
-        sm: "h-8 px-3 text-xs",
-        md: "h-9 px-4",
-        lg: "h-11 px-5 text-base",
+        sm: "h-8 px-3 text-xs font-stamp tracking-wide",
+        md: "h-9 px-4 text-sm",
+        lg: "h-11 px-5 text-sm",
       },
     },
     defaultVariants: {

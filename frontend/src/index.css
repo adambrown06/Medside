@@ -1,58 +1,176 @@
 @import "tailwindcss";
 
+:root {
+  /* Core Palette — Clinical Case Monograph */
+  --paper: #F4F1EA;
+  --paper-recessed: #EBE7DE;
+  --paper-elevated: #F9F7F2;
+  --ink: #1A1917;
+  --ink-muted: #5C5852;
+  --rule: #D6D1C6;
+  --rule-strong: #B8B1A3;
+
+  /* Scarce Accent (deep surgical pine) & Rare Highlight (clinical terracotta) */
+  --accent: #184E4A;
+  --accent-hover: #113A37;
+  --accent-tint: #E6EFED;
+  --highlight: #9A3412;
+  --highlight-tint: #F7EAE4;
+
+  /* Fluid Type Scale (1.25 ratio with clamp) */
+  --step--1: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+  --step-0: clamp(0.9375rem, 0.9rem + 0.18vw, 1rem);
+  --step-1: clamp(1.125rem, 1.05rem + 0.35vw, 1.25rem);
+  --step-2: clamp(1.45rem, 1.28rem + 0.7vw, 1.85rem);
+  --step-3: clamp(2rem, 1.65rem + 1.6vw, 2.9rem);
+
+  /* Spacing rhythm */
+  --space-xs: 0.5rem;
+  --space-sm: 1rem;
+  --space-md: 1.75rem;
+  --space-lg: 3rem;
+}
+
 @theme {
-  /* Clinical Editorial Calm — Color Tokens */
-  --color-canvas-alabaster: #FAF9F6;
-  --color-surface-paper: #FFFFFF;
-  --color-border-hairline: #E7E5E0;
-  --color-ink-charcoal: #14181F;
-  --color-ink-slate: #5B6472;
+  --color-paper: var(--paper);
+  --color-paper-recessed: var(--paper-recessed);
+  --color-paper-elevated: var(--paper-elevated);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-tint: var(--accent-tint);
+  --color-highlight: var(--highlight);
+  --color-highlight-tint: var(--highlight-tint);
 
-  --color-brand-teal: #0F6E6E;
-  --color-brand-teal-hover: #0B5858;
-  --color-brand-teal-soft: #EBF5F5;
-
-  --color-trust-emerald-bg: #ECFDF5;
-  --color-trust-emerald: #047857;
-
-  --color-triage-amber-bg: #FFFBEB;
-  --color-triage-amber: #B45309;
-
-  --color-human-indigo-bg: #EEF2FF;
-  --color-human-indigo: #4338CA;
-
-  --color-neutral-stone-bg: #F3F4F6;
-  --color-neutral-stone: #6B7280;
-
-  --color-care-rose-bg: #FFF1F2;
-  --color-care-rose: #BE123C;
-
-  /* Typography */
-  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-sans: "Inter", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-sans: "IBM Plex Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 @layer base {
-  body {
+  html {
+    background-color: var(--paper);
+    color: var(--ink);
     font-family: var(--font-sans);
-    background-color: var(--color-canvas-alabaster);
-    color: var(--color-ink-charcoal);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
   }
 
-  h1, h2, h3, h4 {
-    font-family: var(--font-display);
-    letter-spacing: -0.015em;
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--paper);
+    background-image: radial-gradient(rgba(26, 25, 23, 0.03) 0.5px, transparent 0.5px);
+    background-size: 14px 14px;
+    color: var(--ink);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  ::selection {
+    background-color: var(--accent-tint);
+    color: var(--ink);
   }
 }
 
-.font-transcript {
+.type-display {
+  font-family: var(--font-serif);
+  font-size: var(--step-3);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+
+.type-heading {
+  font-family: var(--font-serif);
+  font-size: var(--step-2);
+  line-height: 1.18;
+  letter-spacing: -0.018em;
+}
+
+.type-label {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.type-transcript {
   font-family: var(--font-sans);
-  font-size: 1rem;
-  line-height: 1.65;
+  font-size: var(--step-0);
+  line-height: 1.68;
+  hanging-punctuation: first last;
 }
 
 .font-stamp {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* Editorial underline hover for text links */
+.link-rule {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.link-rule::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.link-rule:hover::after,
+.link-rule:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Single orchestrated page-load stagger */
+@keyframes monograph-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal {
+  animation: monograph-enter 440ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.reveal-1 { animation-delay: 40ms; }
+.reveal-2 { animation-delay: 120ms; }
+.reveal-3 { animation-delay: 200ms; }
+.reveal-4 { animation-delay: 280ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-1,
+  .reveal-2,
+  .reveal-3,
+  .reveal-4 {
+    animation: none;
+  }
+  .link-rule::after {
+    transition: none;
+  }
 }
