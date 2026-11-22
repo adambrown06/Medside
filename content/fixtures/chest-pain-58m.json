@@ -1,0 +1,33 @@
+{
+  "case_id": "chest-pain-58m",
+  "turns": [
+    {"index": 0, "speaker": "student", "text": "Hi, I'm a student doctor. What brings you in today?"},
+    {"index": 1, "speaker": "patient", "text": "I've had this burning in my chest. It's probably just my heartburn again."},
+    {"index": 2, "speaker": "student", "text": "When did it start, and does anything bring it on?"},
+    {"index": 3, "speaker": "patient", "text": "Two days ago. Mostly when I climb the stairs."},
+    {"index": 4, "speaker": "student", "text": "Any sweating or trouble breathing with it?"},
+    {"index": 5, "speaker": "patient", "text": "Yes, both."},
+    {"index": 6, "speaker": "student", "text": "Do you smoke, or does anyone in your family have heart problems?"},
+    {"index": 7, "speaker": "patient", "text": "I smoked for years. My dad wasn't much older than me when it happened."},
+    {"index": 8, "speaker": "student", "text": "I'm sorry about your father. That must make this frightening."},
+    {"index": 9, "speaker": "patient", "text": "It does."},
+    {"index": 10, "speaker": "student", "text": "Is there anything else worrying you?"}
+  ],
+  "note": {
+    "problem_representation": "58-year-old smoker with exertional chest discomfort and sweating",
+    "differential": ["Acute coronary syndrome", "Reflux"],
+    "tests": ["ECG", "Troponin"],
+    "uncertainty": "I may have anchored on cardiac causes and did not ask about radiation."
+  },
+  "results": [
+    {"item_id": "q-onset", "status": "met", "evidence": [{"quote": "does anything bring it on", "turn_index": 2}]},
+    {"item_id": "q-radiation", "status": "not_found"},
+    {"item_id": "q-associated", "status": "met", "evidence": [{"quote": "Any sweating or trouble breathing", "turn_index": 4}]},
+    {"item_id": "q-risk", "status": "met", "evidence": [{"quote": "Do you smoke", "turn_index": 6}]},
+    {"item_id": "r-summary", "status": "met", "evidence": [{"quote": "exertional chest discomfort", "note_field": "problem_representation"}]},
+    {"item_id": "r-differential", "status": "met", "evidence": [{"quote": "Acute coronary syndrome", "note_field": "differential"}]},
+    {"item_id": "r-tests", "status": "met", "evidence": [{"quote": "ECG", "note_field": "tests"}]},
+    {"item_id": "r-uncertainty", "status": "met", "evidence": [{"quote": "I may have anchored on cardiac causes", "note_field": "uncertainty"}]},
+    {"item_id": "c-empathy", "status": "met", "evidence": [{"quote": "That must make this frightening", "turn_index": 8}]}
+  ]
+}

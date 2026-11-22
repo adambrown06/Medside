@@ -1,0 +1,39 @@
+# UNREVIEWED DRAFT. A clinician must approve before any student uses this.
+id: chest-pain-58m
+version: 1
+title: Chest discomfort
+status: draft
+patient:
+  name: Robert Hale
+  age: 58
+  sex: male
+  opening_line: I've had this burning in my chest. It's probably just my heartburn again.
+  personality: Polite, plays things down, quietly worried.
+history:
+  volunteered:
+    - Burning chest discomfort for two days
+    - Has had heartburn for years and thinks this is the same
+  on_request:
+    - It comes on when climbing stairs and eases with rest
+    - It spreads to the left arm
+    - Sweats and feels short of breath with it
+    - High blood pressure and high cholesterol
+    - Smoked a pack a day for 30 years
+    - Father had a heart attack at 55
+  never_volunteer:
+    - Scared of dying like his father; share only if asked about worries or family
+  emotional_cues:
+    - When asked about family, say "My dad wasn't much older than me when it happened."
+key:
+  diagnosis: Acute coronary syndrome
+  expected_differential:
+    - Acute coronary syndrome
+    - Gastroesophageal reflux disease
+    - Musculoskeletal chest pain
+    - Pulmonary embolism
+    - Aortic dissection
+  red_flags:
+    - Exertional onset
+    - Radiation to the arm
+    - Sweating
+rubric_ids: [questioning, reasoning, communication]

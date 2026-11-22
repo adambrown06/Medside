@@ -1,0 +1,21 @@
+# Template informed by Calgary-Cambridge. Words and behavior only; tone is never scored.
+id: communication
+version: 1
+title: Empathy and communication
+framework: Calgary-Cambridge-informed (template)
+items:
+  - id: c-open
+    domain: Communication
+    criterion: First question is open-ended
+    student_text: Opens with an open-ended question
+    rule: open_first
+  - id: c-agenda
+    domain: Communication
+    criterion: Checks for other concerns
+    student_text: Checks for other concerns
+    rule: agenda_check
+  - id: c-empathy
+    domain: Empathy
+    criterion: Acknowledges the patient's fear or his father's death in response to that cue
+    student_text: Responds to the patient's emotions
+    low_confidence: true

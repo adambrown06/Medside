@@ -1,0 +1,22 @@
+# Starting template. The school sets taught_in and approves before anything is scored.
+id: questioning
+version: 1
+title: Line of questioning and clinical readiness
+framework: Case checklist (template)
+items:
+  - id: q-onset
+    domain: Line of questioning
+    criterion: Asks when the discomfort started or what brings it on, including activity
+    student_text: Explores onset and triggers
+  - id: q-radiation
+    domain: Line of questioning
+    criterion: Asks whether the discomfort spreads anywhere
+    student_text: Characterizes the main symptom
+  - id: q-associated
+    domain: Clinical readiness
+    criterion: Asks about sweating or shortness of breath
+    student_text: Screens for associated symptoms
+  - id: q-risk
+    domain: Clinical readiness
+    criterion: Asks about at least one cardiac risk factor (smoking, blood pressure, cholesterol, family history)
+    student_text: Asks about relevant risk factors

@@ -1,0 +1,26 @@
+# Template informed by the Assessment of Reasoning Tool. Not the published instrument.
+id: reasoning
+version: 1
+title: Clinical reasoning
+framework: ART-informed (template)
+items:
+  - id: r-summary
+    domain: Clinical reasoning
+    criterion: Problem representation names age or risk and the key feature of exertional chest discomfort
+    student_text: Summarizes the problem concisely
+    source: note
+  - id: r-differential
+    domain: Clinical reasoning
+    criterion: Lists acute coronary syndrome or an equivalent cardiac cause in the differential
+    student_text: Gives a prioritized differential
+    source: note
+  - id: r-tests
+    domain: Clinical reasoning
+    criterion: Proposes an ECG or cardiac troponin
+    student_text: Chooses tests that fit the differential
+    source: note
+  - id: r-uncertainty
+    domain: Clinical reasoning
+    criterion: Names a specific uncertainty or possible bias in their own thinking
+    student_text: Reflects on uncertainty
+    source: note
