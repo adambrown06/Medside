@@ -57,8 +57,8 @@ export function VoiceTrace({
           <span className="type-label text-ink">{patientName}</span>
         </div>
         <div className="flex items-center gap-4 font-stamp text-[11px] text-ink-muted">
-          <span>AUDIO: DISCARDABLE</span>
-          <span>TONE SCORING: OFF</span>
+          <span>AUDIO: CONTROLLED</span>
+          <span>ZERO TONE SCORING</span>
           <span className="text-ink font-medium">{elapsed}</span>
         </div>
       </div>
