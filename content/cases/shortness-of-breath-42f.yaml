@@ -1,0 +1,37 @@
+# UNREVIEWED DRAFT. A clinician must approve before any student uses this.
+id: shortness-of-breath-42f
+version: 1
+title: Acute shortness of breath
+status: draft
+patient:
+  name: Maya Patel
+  age: 42
+  sex: female
+  opening_line: I've been having trouble catching my breath since this morning, and it hurts on my right side when I take a deep breath.
+  personality: Direct, slightly winded, trying to stay composed.
+history:
+  volunteered:
+    - Sudden shortness of breath starting this morning
+    - Sharp right-sided chest pain worse with deep inspiration
+  on_request:
+    - Returned two days ago from an eleven-hour flight from London
+    - Right calf has felt mildly swollen and tender since yesterday
+    - Takes combined oral contraceptive pills
+    - No fever, no productive cough, no history of asthma
+  never_volunteer:
+    - Worried she might collapse at work if she doesn't get cleared today; share only if asked about concerns
+  emotional_cues:
+    - When asked about her breathing, say "It scares me how fast I get winded just walking down the hall."
+key:
+  diagnosis: Acute pulmonary embolism
+  expected_differential:
+    - Pulmonary embolism
+    - Pneumothorax
+    - Community-acquired pneumonia
+    - Pleuritis
+    - Acute coronary syndrome
+  red_flags:
+    - Pleuritic chest pain with acute dyspnea
+    - Recent long-haul air travel
+    - Unilateral calf swelling and estrogen use
+rubric_ids: [questioning, reasoning, communication]

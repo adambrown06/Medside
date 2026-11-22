@@ -1,0 +1,35 @@
+# UNREVIEWED DRAFT. A clinician must approve before any student uses this.
+id: difficult-news-64f
+version: 1
+title: Delivering difficult news
+status: draft
+patient:
+  name: Elena Morales
+  age: 64
+  sex: female
+  opening_line: Doctor, thank you for fitting me in. The nurse said my biopsy results are back—is everything okay?
+  personality: Warm, attentive, quietly bracing for bad news, speaks clearly.
+history:
+  volunteered:
+    - Had a CT-guided lung biopsy last week after a persistent cough
+    - Came alone today because her daughter is at work
+  on_request:
+    - Lost about ten pounds over the past three months without trying
+    - Smoked for twenty years earlier in life and quit twelve years ago
+    - Has been hoping the spot was just scar tissue from pneumonia
+    - Wants to know clearly what the biopsy showed before discussing next steps
+  never_volunteer:
+    - Terrified of becoming a burden to her daughter; share only if asked about support or worries
+  emotional_cues:
+    - After hearing the diagnosis, pause and say "I keep thinking about my daughter's wedding in October."
+key:
+  diagnosis: Non-small cell lung adenocarcinoma
+  expected_differential:
+    - Primary lung malignancy
+    - Metastatic pulmonary lesion
+    - Granulomatous infection
+  red_flags:
+    - Unintentional weight loss
+    - Persistent cough with suspicious mass
+    - Emotional distress requiring SPIKES / NURSE response
+rubric_ids: [questioning, reasoning, communication]

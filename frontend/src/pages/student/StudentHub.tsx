@@ -1,0 +1,224 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { CORE_CASES, CUSTOMIZER_OPTIONS } from "@/data/studentCases";
+
+export function StudentHub() {
+  const navigate = useNavigate();
+  const cohort = sessionStorage.getItem("crs_student_cohort") || "MS2-COHORT";
+
+  const [specialty, setSpecialty] = useState(CUSTOMIZER_OPTIONS.specialties[0]);
+  const [complaintId, setComplaintId] = useState(CUSTOMIZER_OPTIONS.complaints[0].id);
+  const [demeanor, setDemeanor] = useState(CUSTOMIZER_OPTIONS.demeanors[0]);
+  const [focus, setFocus] = useState(CUSTOMIZER_OPTIONS.rubricFocus[0]);
+
+  const handleLaunchCustom = (e: React.FormEvent) => {
+    e.preventDefault();
+    navigate(`/student/encounter/${complaintId}`, {
+      state: {
+        customConfig: { specialty, demeanor, focus },
+      },
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-paper text-ink">
+      {/* Header */}
+      <header className="border-b border-rule bg-paper sticky top-0 z-20">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+          <div className="flex items-baseline gap-3">
+            <Link to="/" className="font-serif text-lg font-medium text-ink">
+              Clinical Reasoning Simulator
+            </Link>
+            <span className="font-stamp text-[11px] uppercase tracking-[0.08em] text-ink-muted">
+              Student Hub · {cohort}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <span className="hidden sm:inline font-stamp text-[11px] text-ink-muted">
+              FORMATIVE PRACTICE · UNGRADED
+            </span>
+            <Link to="/student">
+              <Button variant="secondary" size="sm">
+                Switch Code
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 space-y-14">
+        {/* Intro */}
+        <section className="reveal reveal-1 flex flex-wrap items-end justify-between gap-6 border-b border-rule pb-8">
+          <div className="space-y-2 max-w-2xl">
+            <p className="type-label text-accent">Your Clinical Practice Space</p>
+            <h1 className="type-display">Choose a patient encounter.</h1>
+            <p className="text-base text-ink-muted leading-relaxed">
+              Review the door sheet before you begin, take the interview at your own pace, and
+              pause anytime without penalty.
+            </p>
+          </div>
+          <div className="font-stamp text-xs text-ink-muted space-y-1 text-left sm:text-right">
+            <p className="text-ink">3 ASSIGNED STATIONS AVAILABLE</p>
+            <p>VOICE OR TEXT-ONLY MODE SUPPORTED</p>
+          </div>
+        </section>
+
+        {/* Module 1 — Assigned by School */}
+        <section className="reveal reveal-2 space-y-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <div>
+              <p className="type-label text-ink-muted">01 / Assigned by School</p>
+              <h2 className="type-heading mt-1">Core clinical stations</h2>
+            </div>
+            <span className="font-stamp text-xs text-ink-muted">
+              RUBRIC EXPECTATIONS SHOWN BEFORE YOU ENTER
+            </span>
+          </div>
+
+          <div className="divide-y divide-rule border-t border-b border-rule bg-paper-elevated">
+            {CORE_CASES.map((c, idx) => (
+              <div
+                key={c.id}
+                className="grid grid-cols-1 gap-4 p-6 md:grid-cols-12 md:items-center hover:bg-paper-recessed/35 transition-colors"
+              >
+                <div className="md:col-span-1 font-serif text-2xl text-accent">
+                  {String(idx + 1).padStart(2, "0")}
+                </div>
+
+                <div className="md:col-span-6 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h3 className="font-serif text-xl text-ink">{c.title}</h3>
+                    <Badge variant="accent">{c.specialty}</Badge>
+                  </div>
+                  <p className="text-sm text-ink-muted">
+                    {c.patient.name}, {c.patient.age}
+                    {c.patient.sex[0]} · {c.setting}
+                  </p>
+                  <p className="text-xs text-ink-muted pt-0.5">{c.chiefComplaint}</p>
+                </div>
+
+                <div className="md:col-span-3 font-stamp text-[11px] text-ink-muted space-y-1">
+                  <p>WINDOW: {c.durationMin} MIN</p>
+                  <p>
+                    BP {c.vitals.bp} · HR {c.vitals.hr}
+                  </p>
+                </div>
+
+                <div className="md:col-span-2 flex md:justify-end">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => navigate(`/student/encounter/${c.id}`)}
+                  >
+                    Open Door Sheet
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Module 2 — Structured Custom Practice Builder */}
+        <section className="reveal reveal-3 space-y-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <div>
+              <p className="type-label text-ink-muted">02 / Self-Directed Practice</p>
+              <h2 className="type-heading mt-1">Configure a custom station</h2>
+            </div>
+            <span className="font-stamp text-xs text-ink-muted">
+              TAILORED DEMEANOR &amp; RUBRIC FOCUS
+            </span>
+          </div>
+
+          <form
+            onSubmit={handleLaunchCustom}
+            className="border border-rule bg-paper-elevated p-6 space-y-6"
+          >
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="space-y-1.5">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Specialty
+                </span>
+                <select
+                  value={specialty}
+                  onChange={(e) => setSpecialty(e.target.value)}
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                >
+                  {CUSTOMIZER_OPTIONS.specialties.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Clinical Presentation
+                </span>
+                <select
+                  value={complaintId}
+                  onChange={(e) => setComplaintId(e.target.value)}
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                >
+                  {CUSTOMIZER_OPTIONS.complaints.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Patient Demeanor
+                </span>
+                <select
+                  value={demeanor}
+                  onChange={(e) => setDemeanor(e.target.value)}
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                >
+                  {CUSTOMIZER_OPTIONS.demeanors.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Focus Rubric
+                </span>
+                <select
+                  value={focus}
+                  onChange={(e) => setFocus(e.target.value)}
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                >
+                  {CUSTOMIZER_OPTIONS.rubricFocus.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-4">
+              <p className="text-xs text-ink-muted">
+                Custom practice stations use the same verified rubric engine and never reveal the
+                underlying diagnostic key.
+              </p>
+              <Button type="submit" variant="secondary">
+                Prepare Custom Door Sheet
+              </Button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+  );
+}

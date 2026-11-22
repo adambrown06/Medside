@@ -37,6 +37,17 @@ def test_student_never_sees_case_answers(flow):
         assert secret not in text
 
 
+def test_student_cases_catalog_hides_keys_and_secrets(client):
+    r = client.get("/student/cases")
+    assert r.status_code == 200
+    body = r.json()
+    assert len(body) >= 3
+    text = r.text.lower()
+    secrets = ("coronary", "adenocarcinoma", "embolism", "never_volunteer", "wedding", "burden")
+    for secret in secrets:
+        assert secret not in text
+
+
 def test_voice_vendor_never_gets_the_key(library):
     sent = persona(library.case("chest-pain-58m")).model_dump_json().lower()
     assert "coronary" not in sent and "differential" not in sent and "rubric" not in sent

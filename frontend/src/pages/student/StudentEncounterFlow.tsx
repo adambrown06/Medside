@@ -1,0 +1,544 @@
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { VoiceTrace, type VoiceState } from "@/components/ui/voice-trace";
+import { formatTime } from "@/components/ui/audio-player";
+import { SupportModal } from "@/components/student/SupportModal";
+import { CORE_CASES, generatePatientReply } from "@/data/studentCases";
+
+type Stage = "door" | "interview" | "note" | "submitted";
+
+interface TranscriptTurn {
+  speaker: "PATIENT" | "STUDENT";
+  time: string;
+  text: string;
+}
+
+const STEPS: Array<{ id: Stage; num: string; label: string }> = [
+  { id: "door", num: "01", label: "Door Sheet" },
+  { id: "interview", num: "02", label: "Interview" },
+  { id: "note", num: "03", label: "Reasoning Note" },
+  { id: "submitted", num: "04", label: "Feedback" },
+];
+
+export function StudentEncounterFlow() {
+  const { caseId } = useParams<{ caseId: string }>();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const customConfig = (
+    location.state as {
+      customConfig?: { specialty: string; demeanor: string; focus: string };
+    } | null
+  )?.customConfig;
+
+  const baseCase = CORE_CASES.find((c) => c.id === caseId) ?? CORE_CASES[0];
+
+  const [stage, setStage] = useState<Stage>("door");
+  const [supportOpen, setSupportOpen] = useState(false);
+
+  // Stage 1: Consent (3 independent choices; optional ones default OFF)
+  const [consentPractice, setConsentPractice] = useState(false);
+  const [consentResearch, setConsentResearch] = useState(false);
+  const [consentLicensing, setConsentLicensing] = useState(false);
+  const [textOnlyMode, setTextOnlyMode] = useState(false);
+  const [consentError, setConsentError] = useState("");
+
+  // Stage 2: Interview state
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [voiceState, setVoiceState] = useState<VoiceState>("idle");
+  const [draftInput, setDraftInput] = useState("");
+  const [turns, setTurns] = useState<TranscriptTurn[]>([
+    { speaker: "PATIENT", time: "00:02", text: baseCase.patient.openingLine },
+  ]);
+
+  // Stage 3: Post-encounter IDEA / SOAP reasoning note
+  const [summary, setSummary] = useState("");
+  const [differentials, setDifferentials] = useState<string[]>(["", ""]);
+  const [workup, setWorkup] = useState("");
+  const [uncertainty, setUncertainty] = useState("");
+  const [noteError, setNoteError] = useState("");
+
+  // Calm encounter timer (pauses automatically when SupportModal is open)
+  useEffect(() => {
+    if (stage !== "interview" || supportOpen) return;
+    const id = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [stage, supportOpen]);
+
+  const startEncounter = (useTextOnly: boolean) => {
+    if (!consentPractice) {
+      setConsentError("Please confirm practice consent before entering the exam room.");
+      return;
+    }
+    setConsentError("");
+    setTextOnlyMode(useTextOnly);
+    setVoiceState(useTextOnly ? "idle" : "listening");
+    setStage("interview");
+  };
+
+  const handleSendStudentTurn = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = draftInput.trim();
+    if (!cleaned) return;
+    const studentTime = formatTime(elapsedSec);
+    setTurns((prev) => [...prev, { speaker: "STUDENT", time: studentTime, text: cleaned }]);
+    setDraftInput("");
+    setVoiceState("speaking");
+
+    window.setTimeout(() => {
+      const reply = generatePatientReply(baseCase, cleaned);
+      setTurns((prev) => [
+        ...prev,
+        { speaker: "PATIENT", time: formatTime(elapsedSec + 2), text: reply },
+      ]);
+      setVoiceState(textOnlyMode ? "idle" : "listening");
+    }, 650);
+  };
+
+  const handleSubmitNote = (e: React.FormEvent) => {
+    e.preventDefault();
+    const validDiffs = differentials.map((d) => d.trim()).filter(Boolean);
+    if (!summary.trim() || validDiffs.length === 0) {
+      setNoteError("Include a brief summary statement and at least one differential diagnosis.");
+      return;
+    }
+    setNoteError("");
+    setStage("submitted");
+  };
+
+  return (
+    <div className="min-h-screen bg-paper text-ink flex flex-col">
+      <SupportModal
+        open={supportOpen}
+        onResume={() => setSupportOpen(false)}
+        onExit={() => navigate("/student/hub")}
+      />
+
+      {/* Persistent Calm Top Bar with 4-Step Progress */}
+      <header className="border-b border-rule bg-paper sticky top-0 z-20">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+          <div className="flex items-baseline gap-3">
+            <Link to="/student/hub" className="font-serif text-base font-medium text-ink">
+              {baseCase.title}
+            </Link>
+            <span className="font-stamp text-[11px] text-ink-muted">
+              {baseCase.patient.name}, {baseCase.patient.age}
+              {baseCase.patient.sex[0]}
+            </span>
+          </div>
+
+          <ol aria-label="Encounter progress" className="hidden md:flex items-center gap-5">
+            {STEPS.map((step) => {
+              const isCurrent = step.id === stage;
+              return (
+                <li
+                  key={step.id}
+                  className={
+                    isCurrent
+                      ? "font-stamp text-[11px] uppercase tracking-wider text-accent font-medium border-b border-accent pb-0.5"
+                      : "font-stamp text-[11px] uppercase tracking-wider text-ink-muted"
+                  }
+                >
+                  {step.num} {step.label}
+                </li>
+              );
+            })}
+          </ol>
+
+          <Button variant="safety" size="sm" onClick={() => setSupportOpen(true)}>
+            Pause / Support
+          </Button>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10 sm:px-8">
+        {/* STAGE 1 — CLINICAL DOOR SHEET */}
+        {stage === "door" && (
+          <div className="space-y-8 reveal reveal-1">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-6">
+              <div className="space-y-1.5">
+                <p className="type-label text-accent">Exam Room Door Sheet</p>
+                <h1 className="type-display">{baseCase.patient.name}</h1>
+                <p className="text-sm text-ink-muted">
+                  {baseCase.patient.age}-year-old {baseCase.patient.sex.toLowerCase()} ·{" "}
+                  {baseCase.setting}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="accent">{customConfig?.specialty ?? baseCase.specialty}</Badge>
+                <Badge variant="draft">{baseCase.durationMin} MIN WINDOW</Badge>
+              </div>
+            </div>
+
+            {/* Vitals Strip */}
+            <dl className="grid grid-cols-2 sm:grid-cols-5 border border-rule bg-paper-elevated divide-y sm:divide-y-0 sm:divide-x divide-rule">
+              {[
+                ["BP", baseCase.vitals.bp],
+                ["HR", baseCase.vitals.hr],
+                ["RR", baseCase.vitals.rr],
+                ["SpO₂", baseCase.vitals.spo2],
+                ["TEMP", baseCase.vitals.temp],
+              ].map(([k, v]) => (
+                <div key={k} className="px-4 py-3">
+                  <dt className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                    {k}
+                  </dt>
+                  <dd className="font-stamp text-sm font-medium text-ink mt-0.5">{v}</dd>
+                </div>
+              ))}
+            </dl>
+
+            {/* Chief Complaint & Rubric Transparency Strip */}
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+              <div className="lg:col-span-5 space-y-4">
+                <div>
+                  <p className="type-label text-ink-muted">Chief Complaint</p>
+                  <p className="font-serif text-xl text-ink mt-1.5 leading-snug">
+                    {baseCase.chiefComplaint}
+                  </p>
+                </div>
+                {customConfig && (
+                  <div className="border-t border-rule pt-3 space-y-1 text-xs font-stamp text-ink-muted">
+                    <p>DEMEANOR: {customConfig.demeanor.toUpperCase()}</p>
+                    <p>FOCUS: {customConfig.focus.toUpperCase()}</p>
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-7 border-t border-rule pt-5 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0 space-y-3">
+                <p className="type-label text-ink-muted">
+                  What you are practicing (shown upfront · formative only)
+                </p>
+                <ul className="space-y-2.5">
+                  {baseCase.expectations.map((ex) => (
+                    <li key={ex.domain} className="flex items-baseline gap-3 text-sm">
+                      <span className="font-stamp text-[11px] uppercase tracking-wider text-accent w-28 shrink-0">
+                        {ex.domain}
+                      </span>
+                      <span className="text-ink">{ex.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            {/* Consent & Audio Disclosure */}
+            <div className="border border-rule bg-paper-elevated p-6 space-y-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="type-label text-ink">Consent &amp; Audio Disclosure</p>
+                <span className="font-stamp text-[11px] text-ink-muted">
+                  AUDIO IS PURGEABLE · NEVER TONE-SCORED
+                </span>
+              </div>
+
+              <div className="space-y-2.5 text-sm">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={consentPractice}
+                    onChange={(e) => setConsentPractice(e.target.checked)}
+                    className="mt-1 accent-accent"
+                  />
+                  <span>
+                    <strong className="font-medium text-ink">Practice session (required):</strong>{" "}
+                    <span className="text-ink-muted">
+                      Record my transcript and controlled verification audio so faculty can review
+                      my encounter and release formative feedback.
+                    </span>
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={consentResearch}
+                    onChange={(e) => setConsentResearch(e.target.checked)}
+                    className="mt-1 accent-accent"
+                  />
+                  <span className="text-ink-muted">
+                    <strong className="font-medium text-ink">
+                      De-identified educational research (optional):
+                    </strong>{" "}
+                    Allow my de-identified encounter to help measure scoring reliability. Declining
+                    gives identical access to practice.
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={consentLicensing}
+                    onChange={(e) => setConsentLicensing(e.target.checked)}
+                    className="mt-1 accent-accent"
+                  />
+                  <span className="text-ink-muted">
+                    <strong className="font-medium text-ink">
+                      De-identified dataset contribution (optional):
+                    </strong>{" "}
+                    Permit future de-identified educational licensing after institutional approval.
+                  </span>
+                </label>
+              </div>
+
+              {consentError && <p className="text-xs font-stamp text-highlight">{consentError}</p>}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-rule">
+                <Link
+                  to="/student/hub"
+                  className="link-rule text-xs font-stamp uppercase tracking-wider text-ink-muted"
+                >
+                  Return to Hub
+                </Link>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button variant="secondary" onClick={() => startEncounter(true)}>
+                    Enter in Text-Only Mode
+                  </Button>
+                  <Button variant="primary" onClick={() => startEncounter(false)}>
+                    Enter Exam Room (Voice)
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* STAGE 2 — CALM INTERVIEW STAGE */}
+        {stage === "interview" && (
+          <div className="space-y-6 reveal reveal-1">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="type-label text-accent">
+                  {textOnlyMode ? "Text-Only Interview Mode" : "Live Voice Interview"}
+                </p>
+                <h1 className="type-heading mt-0.5">
+                  {baseCase.patient.name} · {baseCase.setting}
+                </h1>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    const next = !textOnlyMode;
+                    setTextOnlyMode(next);
+                    setVoiceState(next ? "idle" : "listening");
+                  }}
+                >
+                  {textOnlyMode ? "Switch to Voice" : "Switch to Text-Only"}
+                </Button>
+                <Button variant="primary" size="sm" onClick={() => setStage("note")}>
+                  Finish Interview &amp; Write Note
+                </Button>
+              </div>
+            </div>
+
+            {!textOnlyMode && (
+              <VoiceTrace
+                state={voiceState}
+                patientName={`${baseCase.patient.name}, ${baseCase.patient.age}${baseCase.patient.sex[0]}`}
+                elapsed={formatTime(elapsedSec)}
+              />
+            )}
+
+            {/* Live Caption / Dialogue Log */}
+            <div className="border border-rule bg-paper-elevated">
+              <div className="flex items-center justify-between border-b border-rule px-4 py-2.5 bg-paper-recessed/50">
+                <span className="type-label text-ink-muted">Live captions &amp; transcript</span>
+                <span className="font-stamp text-xs text-ink">
+                  {formatTime(elapsedSec)} / {String(baseCase.durationMin).padStart(2, "0")}:00
+                </span>
+              </div>
+
+              <ol className="divide-y divide-rule max-h-[340px] overflow-y-auto px-5 py-2">
+                {turns.map((turn, idx) => (
+                  <li key={idx} className="py-3 space-y-1">
+                    <span
+                      className={
+                        turn.speaker === "STUDENT"
+                          ? "font-stamp text-[11px] uppercase tracking-wider text-accent"
+                          : "font-stamp text-[11px] uppercase tracking-wider text-ink-muted"
+                      }
+                    >
+                      {turn.time} · {turn.speaker}
+                    </span>
+                    <p className="type-transcript text-ink">“{turn.text}”</p>
+                  </li>
+                ))}
+              </ol>
+
+              <form
+                onSubmit={handleSendStudentTurn}
+                className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 border-t border-rule p-3.5 bg-paper"
+              >
+                <input
+                  type="text"
+                  value={draftInput}
+                  onChange={(e) => setDraftInput(e.target.value)}
+                  placeholder={
+                    textOnlyMode
+                      ? "Type your question to the patient…"
+                      : "Speak aloud, or type a question here anytime…"
+                  }
+                  className="flex-1 min-w-0 border border-rule-strong bg-paper-elevated px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+                <Button type="submit" variant="primary" size="sm">
+                  Send
+                </Button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* STAGE 3 — POST-ENCOUNTER REASONING NOTE */}
+        {stage === "note" && (
+          <form onSubmit={handleSubmitNote} className="space-y-7 reveal reveal-1">
+            <div className="border-b border-rule pb-5 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="type-label text-accent">Post-Encounter Clinical Note</p>
+                <h1 className="type-heading mt-1">Synthesize your clinical reasoning</h1>
+                <p className="text-sm text-ink-muted mt-1">
+                  Concise, structured reasoning modeled on IDEA / SOAP documentation.
+                </p>
+              </div>
+              <span className="font-stamp text-xs text-ink-muted">
+                INTERVIEW DURATION: {formatTime(elapsedSec)} · {turns.length} TURNS
+              </span>
+            </div>
+
+            <div className="space-y-5">
+              <label className="block border border-rule bg-paper-elevated p-5 space-y-2">
+                <span className="type-label text-ink">1. Summary Statement (Problem Representation)</span>
+                <textarea
+                  rows={3}
+                  value={summary}
+                  onChange={(e) => setSummary(e.target.value)}
+                  placeholder="One concise sentence capturing demographics, risk factors, tempo, and key syndrome…"
+                  className="w-full border border-rule bg-paper px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+
+              <div className="border border-rule bg-paper-elevated p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="type-label text-ink">2. Prioritized Differential Diagnosis</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDifferentials((d) => [...d, ""])}
+                  >
+                    + Add Diagnosis
+                  </Button>
+                </div>
+                <div className="space-y-2">
+                  {differentials.map((val, idx) => (
+                    <div key={idx} className="flex items-center gap-2.5">
+                      <span className="font-stamp text-xs text-ink-muted w-6">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <input
+                        type="text"
+                        value={val}
+                        onChange={(e) =>
+                          setDifferentials((prev) =>
+                            prev.map((item, i) => (i === idx ? e.target.value : item)),
+                          )
+                        }
+                        placeholder={
+                          idx === 0
+                            ? "Most likely / must-not-miss diagnosis with supporting finding"
+                            : "Alternative diagnosis"
+                        }
+                        className="flex-1 border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <label className="block border border-rule bg-paper-elevated p-5 space-y-2">
+                  <span className="type-label text-ink">3. Initial Diagnostic Workup</span>
+                  <textarea
+                    rows={3}
+                    value={workup}
+                    onChange={(e) => setWorkup(e.target.value)}
+                    placeholder="Immediate tests or next clinical steps (e.g., ECG, troponin, imaging)…"
+                    className="w-full border border-rule bg-paper px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
+                  />
+                </label>
+
+                <label className="block border border-rule bg-paper-elevated p-5 space-y-2">
+                  <span className="type-label text-ink">4. Uncertainty &amp; Self-Reflection</span>
+                  <textarea
+                    rows={3}
+                    value={uncertainty}
+                    onChange={(e) => setUncertainty(e.target.value)}
+                    placeholder="What remained uncertain, or what question would you ask next time?"
+                    className="w-full border border-rule bg-paper px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
+                  />
+                </label>
+              </div>
+            </div>
+
+            {noteError && <p className="text-xs font-stamp text-highlight">{noteError}</p>}
+
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-5">
+              <Button type="button" variant="secondary" onClick={() => setStage("interview")}>
+                Back to Transcript
+              </Button>
+              <Button type="submit" variant="primary" size="lg">
+                Submit for Faculty Review
+              </Button>
+            </div>
+          </form>
+        )}
+
+        {/* STAGE 4 — FACULTY-GATED SUBMISSION CONFIRMATION */}
+        {stage === "submitted" && (
+          <div className="max-w-2xl mx-auto border border-rule bg-paper-elevated p-8 space-y-6 reveal reveal-1">
+            <div className="flex items-center justify-between gap-3">
+              <Badge variant="verified">SUBMITTED · AWAITING FACULTY REVIEW</Badge>
+              <span className="font-stamp text-xs text-ink-muted">FORMATIVE · UNGRADED</span>
+            </div>
+
+            <div className="space-y-2">
+              <h1 className="type-heading">Your encounter has been recorded.</h1>
+              <p className="text-sm leading-relaxed text-ink-muted">
+                Every cited behavior is being verified verbatim against your transcript and note.
+                Feedback remains private until your attending physician reviews and releases it.
+              </p>
+            </div>
+
+            <dl className="grid grid-cols-2 gap-y-2 border-t border-b border-rule py-4 text-xs font-stamp">
+              <dt className="text-ink-muted">STATION</dt>
+              <dd className="text-right text-ink">{baseCase.title}</dd>
+              <dt className="text-ink-muted">RECORDED TURNS</dt>
+              <dd className="text-right text-ink">{turns.length}</dd>
+              <dt className="text-ink-muted">INTERVIEW DURATION</dt>
+              <dd className="text-right text-ink">{formatTime(elapsedSec)}</dd>
+              <dt className="text-ink-muted">CONSENT PREFERENCES</dt>
+              <dd className="text-right text-ink">
+                Practice{consentResearch ? " · Research" : ""}
+                {consentLicensing ? " · Licensing" : ""}
+              </dd>
+            </dl>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <Link to="/">
+                <Button variant="ghost" size="sm">
+                  Return to Home
+                </Button>
+              </Link>
+              <Button variant="primary" onClick={() => navigate("/student/hub")}>
+                Return to Student Hub
+              </Button>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

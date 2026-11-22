@@ -112,6 +112,32 @@ def create_app(
 
     # --- student ---
 
+    @app.get("/student/cases")
+    def student_cases():
+        """Public door-sheet catalog for the Student Portal. Never exposes Case.key or history."""
+        return [
+            {
+                "id": c.id,
+                "title": c.title,
+                "status": c.status,
+                "patient": {
+                    "name": c.patient.name,
+                    "age": c.patient.age,
+                    "sex": c.patient.sex,
+                },
+                "expectations": [
+                    {
+                        "domain": i.domain,
+                        "text": i.student_text,
+                        "counts": bool(r.status == "approved" and i.taught_in),
+                    }
+                    for r in library.rubrics_for(c)
+                    for i in r.items
+                ],
+            }
+            for c in library.cases.values()
+        ]
+
     @app.get("/student/{encounter_id}")
     def student_view(enc: Student):
         """Expected behaviors are visible beforehand. Case answers never are."""
