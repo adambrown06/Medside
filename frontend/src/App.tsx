@@ -8,6 +8,7 @@ import { AudioPlayer, formatTime } from "@/components/ui/audio-player";
 import { StudentLogin } from "@/pages/student/StudentLogin";
 import { StudentHub } from "@/pages/student/StudentHub";
 import { StudentEncounterFlow } from "@/pages/student/StudentEncounterFlow";
+import { StudentFeedback } from "@/pages/student/StudentFeedback";
 import { FacultyQueue } from "@/pages/faculty/FacultyQueue";
 import { FacultyVerifier } from "@/pages/faculty/FacultyVerifier";
 import { FacultyCases } from "@/pages/faculty/FacultyCases";
@@ -541,18 +542,21 @@ function LandingPage() {
 }
 
 function FacultyLogin() {
+  const [facultyId, setFacultyId] = useState("");
   const [facultyCode, setFacultyCode] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!facultyCode.trim()) {
-      setError("Enter your institutional faculty access code.");
+    if (!facultyId.trim() || !facultyCode.trim()) {
+      setError("Enter both your faculty name/ID and institutional access code.");
       return;
     }
     setError("");
-    navigate("/faculty/queue", { state: { facultyCode: facultyCode.trim() } });
+    sessionStorage.setItem("crs_faculty_id", facultyId.trim());
+    sessionStorage.setItem("crs_faculty_code", facultyCode.trim());
+    navigate("/faculty/queue");
   };
 
   return (
@@ -575,22 +579,39 @@ function FacultyLogin() {
             <p className="type-label text-accent">Faculty Portal</p>
             <h1 className="type-heading">Attending &amp; Evaluator Sign In</h1>
             <p className="text-sm text-ink-muted">
-              Access your encounter triage queue, verbatim evidence verifier, and feedback release controls.
+              Your unique faculty identifier is attached to every released review so students know
+              who provided their feedback.
             </p>
           </div>
 
-          <label className="block space-y-1.5">
-            <span className="font-stamp text-xs uppercase tracking-wider text-ink-muted">
-              Faculty Access Code
-            </span>
-            <input
-              type="password"
-              value={facultyCode}
-              onChange={(e) => setFacultyCode(e.target.value)}
-              placeholder="Enter institutional code"
-              className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm font-stamp text-ink focus:border-accent focus:outline-none"
-            />
-          </label>
+          <div className="space-y-4">
+            <label className="block space-y-1.5">
+              <span className="font-stamp text-xs uppercase tracking-wider text-ink-muted">
+                Faculty Name or Unique ID
+              </span>
+              <input
+                type="text"
+                value={facultyId}
+                onChange={(e) => setFacultyId(e.target.value)}
+                placeholder="e.g. Dr. Elena Vance, MD"
+                autoFocus
+                className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm font-stamp text-ink focus:border-accent focus:outline-none"
+              />
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="font-stamp text-xs uppercase tracking-wider text-ink-muted">
+                Institutional Access Code
+              </span>
+              <input
+                type="password"
+                value={facultyCode}
+                onChange={(e) => setFacultyCode(e.target.value)}
+                placeholder="Enter institutional code"
+                className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm font-stamp text-ink focus:border-accent focus:outline-none"
+              />
+            </label>
+          </div>
 
           {error && <p className="text-xs font-stamp text-highlight">{error}</p>}
 
@@ -616,6 +637,7 @@ export default function App() {
         <Route path="/student" element={<StudentLogin />} />
         <Route path="/student/hub" element={<StudentHub />} />
         <Route path="/student/encounter/:caseId" element={<StudentEncounterFlow />} />
+        <Route path="/student/feedback/:encounterId" element={<StudentFeedback />} />
         <Route path="/faculty" element={<FacultyLogin />} />
         <Route path="/faculty/queue" element={<FacultyQueue />} />
         <Route path="/faculty/cases" element={<FacultyCases />} />

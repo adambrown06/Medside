@@ -7,11 +7,13 @@ import { formatTime } from "@/components/ui/audio-player";
 import { SupportModal } from "@/components/student/SupportModal";
 import { generatePatientReply } from "@/data/studentCases";
 import { getAllStudentCases } from "@/data/caseStore";
+import { submitStudentEncounter } from "@/data/encounterStore";
 
 type Stage = "door" | "interview" | "note" | "submitted";
 
 interface TranscriptTurn {
   speaker: "PATIENT" | "STUDENT";
+  timeSec: number;
   time: string;
   text: string;
 }
@@ -52,8 +54,9 @@ export function StudentEncounterFlow() {
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
   const [draftInput, setDraftInput] = useState("");
   const [turns, setTurns] = useState<TranscriptTurn[]>([
-    { speaker: "PATIENT", time: "00:02", text: baseCase.patient.openingLine },
+    { speaker: "PATIENT", timeSec: 0, time: "00:00", text: baseCase.patient.openingLine },
   ]);
+  const [submittedEncounterId, setSubmittedEncounterId] = useState<string | null>(null);
 
   // Stage 3: Post-encounter IDEA / SOAP reasoning note
   const [summary, setSummary] = useState("");
@@ -84,19 +87,23 @@ export function StudentEncounterFlow() {
     e.preventDefault();
     const cleaned = draftInput.trim();
     if (!cleaned) return;
-    const studentTime = formatTime(elapsedSec);
-    setTurns((prev) => [...prev, { speaker: "STUDENT", time: studentTime, text: cleaned }]);
+    const studentSec = Math.max(elapsedSec, turns.length * 18);
+    setTurns((prev) => [
+      ...prev,
+      { speaker: "STUDENT", timeSec: studentSec, time: formatTime(studentSec), text: cleaned },
+    ]);
     setDraftInput("");
     setVoiceState("speaking");
 
     window.setTimeout(() => {
       const reply = generatePatientReply(baseCase, cleaned);
+      const patientSec = studentSec + 18;
       setTurns((prev) => [
         ...prev,
-        { speaker: "PATIENT", time: formatTime(elapsedSec + 2), text: reply },
+        { speaker: "PATIENT", timeSec: patientSec, time: formatTime(patientSec), text: reply },
       ]);
       setVoiceState(textOnlyMode ? "idle" : "listening");
-    }, 650);
+    }, 450);
   };
 
   const handleSubmitNote = (e: React.FormEvent) => {
@@ -107,6 +114,24 @@ export function StudentEncounterFlow() {
       return;
     }
     setNoteError("");
+    const studentId = sessionStorage.getItem("crs_student_id") || "STU-2041";
+    const cohort = sessionStorage.getItem("crs_student_cohort") || "MS2-FALL";
+    const saved = submitStudentEncounter({
+      studentId,
+      cohort,
+      caseData: baseCase,
+      turns: turns.map((t) => ({ speaker: t.speaker, timeSec: t.timeSec, text: t.text })),
+      note: {
+        problemRepresentation: summary.trim(),
+        differential: validDiffs,
+        tests: workup
+          .split(/[,\n]/)
+          .map((s) => s.trim())
+          .filter(Boolean),
+        uncertainty: uncertainty.trim(),
+      },
+    });
+    setSubmittedEncounterId(saved.id);
     setStage("submitted");
   };
 
@@ -515,6 +540,8 @@ export function StudentEncounterFlow() {
             </div>
 
             <dl className="grid grid-cols-2 gap-y-2 border-t border-b border-rule py-4 text-xs font-stamp">
+              <dt className="text-ink-muted">ENCOUNTER ID</dt>
+              <dd className="text-right text-ink">{submittedEncounterId ?? "—"}</dd>
               <dt className="text-ink-muted">STATION</dt>
               <dd className="text-right text-ink">{baseCase.title}</dd>
               <dt className="text-ink-muted">RECORDED TURNS</dt>

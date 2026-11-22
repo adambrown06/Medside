@@ -4,12 +4,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CUSTOMIZER_OPTIONS } from "@/data/studentCases";
 import { getAllStudentCases } from "@/data/caseStore";
+import { getStudentEncounters } from "@/data/encounterStore";
 
 export function StudentHub() {
   const navigate = useNavigate();
   const cases = getAllStudentCases();
   const studentId = sessionStorage.getItem("crs_student_id") || "STU-2041";
   const cohort = sessionStorage.getItem("crs_student_cohort") || "MS2-FALL";
+  const mySubmissions = getStudentEncounters(studentId);
 
   const [encounterCode, setEncounterCode] = useState("");
   const [codeError, setCodeError] = useState("");
@@ -84,6 +86,63 @@ export function StudentHub() {
             <p>VOICE OR TEXT-ONLY MODE SUPPORTED</p>
           </div>
         </section>
+
+        {/* My Submitted Encounters & Released Feedback */}
+        {mySubmissions.length > 0 && (
+          <section className="reveal reveal-2 space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <div>
+                <p className="type-label text-accent">Your Submissions &amp; Feedback</p>
+                <h2 className="type-heading mt-1">Completed encounters</h2>
+              </div>
+              <span className="font-stamp text-xs text-ink-muted">
+                FEEDBACK UNLOCKS ONCE FACULTY SIGN OFF
+              </span>
+            </div>
+
+            <div className="divide-y divide-rule border-t border-b border-rule bg-paper-elevated">
+              {mySubmissions.map((sub) => (
+                <div
+                  key={sub.id}
+                  className="flex flex-wrap items-center justify-between gap-4 p-5"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h3 className="font-serif text-lg text-ink">{sub.caseTitle}</h3>
+                      {sub.status === "released" && sub.review ? (
+                        <Badge variant="verified">
+                          RELEASED BY {sub.review.reviewedBy}
+                        </Badge>
+                      ) : (
+                        <Badge variant="triage">AWAITING FACULTY REVIEW</Badge>
+                      )}
+                    </div>
+                    <p className="font-stamp text-xs text-ink-muted">
+                      {sub.id} · {sub.patientLabel} ·{" "}
+                      {sub.status === "released" && sub.review
+                        ? sub.review.finalBand
+                        : `Submitted ${sub.submittedAt}`}
+                    </p>
+                  </div>
+
+                  {sub.status === "released" ? (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => navigate(`/student/feedback/${sub.id}`)}
+                    >
+                      View Released Feedback
+                    </Button>
+                  ) : (
+                    <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                      Pending Faculty Sign-Off
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Module 1 — Join by Faculty Encounter Code */}
         <section className="reveal reveal-2 space-y-4">
