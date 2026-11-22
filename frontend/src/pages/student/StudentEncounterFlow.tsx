@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { useConversation } from "@elevenlabs/react";
+import { ConversationProvider, useConversation } from "@elevenlabs/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { VoiceTrace, type VoiceState } from "@/components/ui/voice-trace";
@@ -27,7 +27,7 @@ const STEPS: Array<{ id: Stage; num: string; label: string }> = [
   { id: "submitted", num: "04", label: "Feedback" },
 ];
 
-export function StudentEncounterFlow() {
+function StudentEncounterFlowInner() {
   const { caseId } = useParams<{ caseId: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -681,5 +681,13 @@ export function StudentEncounterFlow() {
         )}
       </main>
     </div>
+  );
+}
+
+export function StudentEncounterFlow() {
+  return (
+    <ConversationProvider>
+      <StudentEncounterFlowInner />
+    </ConversationProvider>
   );
 }
