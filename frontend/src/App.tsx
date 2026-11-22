@@ -8,6 +8,8 @@ import { AudioPlayer, formatTime } from "@/components/ui/audio-player";
 import { StudentLogin } from "@/pages/student/StudentLogin";
 import { StudentHub } from "@/pages/student/StudentHub";
 import { StudentEncounterFlow } from "@/pages/student/StudentEncounterFlow";
+import { FacultyQueue } from "@/pages/faculty/FacultyQueue";
+import { FacultyVerifier } from "@/pages/faculty/FacultyVerifier";
 
 type ReviewItemId = "c-open" | "q-onset" | "q-associated" | "c-empathy" | "q-radiation";
 
@@ -605,27 +607,6 @@ function FacultyLogin() {
   );
 }
 
-function WorkspaceStub({ title, backTo }: { title: string; backTo: string }) {
-  return (
-    <div className="min-h-screen bg-paper flex items-center justify-center px-5">
-      <div className="max-w-md w-full border border-rule bg-paper-elevated p-8 space-y-4">
-        <p className="type-label text-accent">Authenticated Session</p>
-        <h1 className="type-heading">{title}</h1>
-        <p className="text-sm text-ink-muted">
-          Ready to connect live encounter workflow screens next.
-        </p>
-        <div className="pt-2">
-          <Link to={backTo}>
-            <Button variant="secondary" size="sm">
-              Return to Sign In
-            </Button>
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function App() {
   return (
     <BrowserRouter>
@@ -635,10 +616,8 @@ export default function App() {
         <Route path="/student/hub" element={<StudentHub />} />
         <Route path="/student/encounter/:caseId" element={<StudentEncounterFlow />} />
         <Route path="/faculty" element={<FacultyLogin />} />
-        <Route
-          path="/faculty/queue"
-          element={<WorkspaceStub title="Faculty Triage Queue" backTo="/faculty" />}
-        />
+        <Route path="/faculty/queue" element={<FacultyQueue />} />
+        <Route path="/faculty/review/:encounterId" element={<FacultyVerifier />} />
       </Routes>
     </BrowserRouter>
   );

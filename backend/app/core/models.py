@@ -180,10 +180,20 @@ class Provenance(Strict):
     scored_at: datetime = Field(default_factory=now)
 
 
+class AISummaryDraft(Strict):
+    """AI-generated pre-grade summary and feedback suggestion. Always awaiting faculty review."""
+
+    transcript_summary: str = ""
+    overall_feedback: str = ""
+    suggested_band: str = ""
+    label: str = "AI-generated draft · awaiting faculty review"
+
+
 class Scorecard(Strict):
     results: list[ItemResult]
     domains: list[DomainScore]
     provenance: Provenance
+    ai_draft: AISummaryDraft | None = None
 
 
 # --- Review ------------------------------------------------------------------

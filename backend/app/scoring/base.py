@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from app.core.models import Case, ItemResult, Note, RubricItem, Strict, Turn
+from app.core.models import AISummaryDraft, Case, ItemResult, Note, RubricItem, Strict, Turn
 
 
 class ScoringInput(Strict):
@@ -14,6 +14,7 @@ class ScorerOutput(Strict):
     results: list[ItemResult]
     scorer: str
     prompt_hash: str
+    draft: AISummaryDraft | None = None
 
 
 class Scorer(Protocol):

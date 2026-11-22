@@ -55,4 +55,5 @@ def run(
             case_hash=content_hash(case),
             rubric_hashes={r.id: content_hash(r) for r in rubrics},
         ),
+        ai_draft=output.draft,
     )
