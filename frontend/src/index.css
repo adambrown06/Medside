@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  /* Clinical Editorial Calm — Color Tokens */
+  --color-canvas-alabaster: #FAF9F6;
+  --color-surface-paper: #FFFFFF;
+  --color-border-hairline: #E7E5E0;
+  --color-ink-charcoal: #14181F;
+  --color-ink-slate: #5B6472;
+
+  --color-brand-teal: #0F6E6E;
+  --color-brand-teal-hover: #0B5858;
+  --color-brand-teal-soft: #EBF5F5;
+
+  --color-trust-emerald-bg: #ECFDF5;
+  --color-trust-emerald: #047857;
+
+  --color-triage-amber-bg: #FFFBEB;
+  --color-triage-amber: #B45309;
+
+  --color-human-indigo-bg: #EEF2FF;
+  --color-human-indigo: #4338CA;
+
+  --color-neutral-stone-bg: #F3F4F6;
+  --color-neutral-stone: #6B7280;
+
+  --color-care-rose-bg: #FFF1F2;
+  --color-care-rose: #BE123C;
+
+  /* Typography */
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas-alabaster);
+    color: var(--color-ink-charcoal);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+}
+
+.font-transcript {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.font-stamp {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

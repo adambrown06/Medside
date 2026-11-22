@@ -4,6 +4,7 @@ import hmac
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.cases.library import Library
@@ -87,6 +88,13 @@ def create_app(
     research = ResearchService(store, settings.licensing_export_enabled)
 
     app = FastAPI(title="Clinical Reasoning Simulator")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
     @app.exception_handler(AppError)
     def handle(_: Request, exc: AppError):
