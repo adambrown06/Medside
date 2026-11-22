@@ -7,7 +7,7 @@ from fastapi import Depends, FastAPI, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.cases.library import Library
+from app.cases.library import Library, persona
 from app.core.config import Settings
 from app.core.errors import AppError, Forbidden, NotFound
 from app.core.models import (
@@ -40,6 +40,11 @@ class ConsentChoice(Strict):
     practice: bool
     research: bool = False
     licensing: bool = False
+
+
+class VoiceSessionRequest(Strict):
+    case_id: str
+    consent: ConsentChoice
 
 
 def build_scorer(settings: Settings) -> Scorer:
@@ -137,6 +142,19 @@ def create_app(
             }
             for c in library.cases.values()
         ]
+
+    @app.post("/student/voice-session")
+    def student_voice_session(body: VoiceSessionRequest):
+        """Issue a short-lived signed URL for a live voice session using Persona only."""
+        if not body.consent.practice:
+            raise Forbidden("practice consent is required to start")
+        case = (
+            library.case(body.case_id)
+            if body.case_id in library.cases
+            else library.case("chest-pain-58m")
+        )
+        session = voice.start(persona(case))
+        return {"session_id": session.session_id, "signed_url": session.token}
 
     @app.get("/student/{encounter_id}")
     def student_view(enc: Student):

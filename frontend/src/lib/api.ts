@@ -60,6 +60,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const api = {
   // Student endpoints
+  createVoiceSession: (caseId: string, consent: ConsentChoice) =>
+    request<{ session_id: string; signed_url: string }>("/student/voice-session", {
+      method: "POST",
+      body: JSON.stringify({ case_id: caseId, consent }),
+    }),
+
   getStudentView: (encounterId: string, studentCode: string) =>
     request<StudentView>(`/student/${encounterId}`, {
       headers: { "X-Student-Code": studentCode },

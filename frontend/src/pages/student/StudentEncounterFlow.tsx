@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useConversation } from "@elevenlabs/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { VoiceTrace, type VoiceState } from "@/components/ui/voice-trace";
@@ -8,6 +9,7 @@ import { SupportModal } from "@/components/student/SupportModal";
 import { generatePatientReply } from "@/data/studentCases";
 import { getAllStudentCases } from "@/data/caseStore";
 import { submitStudentEncounter } from "@/data/encounterStore";
+import { api } from "@/lib/api";
 
 type Stage = "door" | "interview" | "note" | "submitted";
 
@@ -51,12 +53,69 @@ export function StudentEncounterFlow() {
 
   // Stage 2: Interview state
   const [elapsedSec, setElapsedSec] = useState(0);
+  const elapsedRef = useRef(0);
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
+  const [voiceNotice, setVoiceNotice] = useState("");
+  const [voiceConnecting, setVoiceConnecting] = useState(false);
   const [draftInput, setDraftInput] = useState("");
   const [turns, setTurns] = useState<TranscriptTurn[]>([
     { speaker: "PATIENT", timeSec: 0, time: "00:00", text: baseCase.patient.openingLine },
   ]);
   const [submittedEncounterId, setSubmittedEncounterId] = useState<string | null>(null);
+
+  const conversation = useConversation({
+    onConnect: () => {
+      setVoiceConnecting(false);
+      setVoiceNotice("");
+      setVoiceState("listening");
+    },
+    onDisconnect: () => {
+      setVoiceState("idle");
+    },
+    onMessage: (msg) => {
+      const text = (msg.message || "").trim();
+      if (!text) return;
+      const speaker: "STUDENT" | "PATIENT" = msg.source === "user" ? "STUDENT" : "PATIENT";
+      const sec = elapsedRef.current;
+      setTurns((prev) => {
+        // Avoid duplicating the static opening line if ElevenLabs sends the identical first_message
+        if (prev.length === 1 && speaker === "PATIENT" && prev[0].text === text) {
+          return prev;
+        }
+        return [...prev, { speaker, timeSec: sec, time: formatTime(sec), text }];
+      });
+    },
+    onError: (err) => {
+      setVoiceConnecting(false);
+      setVoiceNotice(
+        typeof err === "string"
+          ? `Voice connection issue (${err}). You can continue in Text-Only Mode.`
+          : "Voice connection interrupted. You can continue in Text-Only Mode.",
+      );
+      setVoiceState("idle");
+    },
+  });
+
+  // Sync VoiceTrace visual state with live ElevenLabs speaking status
+  useEffect(() => {
+    if (conversation.status === "connected") {
+      setVoiceState(conversation.isSpeaking ? "speaking" : "listening");
+    }
+  }, [conversation.status, conversation.isSpeaking]);
+
+  // Keep elapsedRef in sync for live onMessage timestamps
+  useEffect(() => {
+    elapsedRef.current = elapsedSec;
+  }, [elapsedSec]);
+
+  // End live ElevenLabs session cleanly on unmount
+  useEffect(() => {
+    return () => {
+      if (conversation.status === "connected") {
+        void conversation.endSession();
+      }
+    };
+  }, [conversation]);
 
   // Stage 3: Post-encounter IDEA / SOAP reasoning note
   const [summary, setSummary] = useState("");
@@ -72,15 +131,50 @@ export function StudentEncounterFlow() {
     return () => window.clearInterval(id);
   }, [stage, supportOpen]);
 
-  const startEncounter = (useTextOnly: boolean) => {
+  const startEncounter = async (useTextOnly: boolean) => {
     if (!consentPractice) {
       setConsentError("Please confirm practice consent before entering the exam room.");
       return;
     }
     setConsentError("");
+    setVoiceNotice("");
     setTextOnlyMode(useTextOnly);
-    setVoiceState(useTextOnly ? "idle" : "listening");
     setStage("interview");
+
+    if (useTextOnly) {
+      setVoiceState("idle");
+      return;
+    }
+
+    setVoiceConnecting(true);
+    try {
+      await navigator.mediaDevices.getUserMedia({ audio: true });
+      const { signed_url } = await api.createVoiceSession(baseCase.id, {
+        version: "v1",
+        practice: consentPractice,
+        research: consentResearch,
+        licensing: consentLicensing,
+      });
+      if (!signed_url.startsWith("wss://")) {
+        throw new Error("Voice backend is running in offline mode");
+      }
+      await conversation.startSession({ signedUrl: signed_url });
+    } catch (err) {
+      setVoiceConnecting(false);
+      setVoiceState("idle");
+      const detail = err instanceof Error ? err.message : "Unable to connect live voice";
+      setVoiceNotice(`${detail}. You can continue seamlessly by typing below.`);
+    }
+  };
+
+  const endLiveVoice = async () => {
+    if (conversation.status === "connected") {
+      try {
+        await conversation.endSession();
+      } catch {
+        // ignore disconnect errors on teardown
+      }
+    }
   };
 
   const handleSendStudentTurn = (e: React.FormEvent) => {
@@ -356,11 +450,29 @@ export function StudentEncounterFlow() {
                 >
                   {textOnlyMode ? "Switch to Voice" : "Switch to Text-Only"}
                 </Button>
-                <Button variant="primary" size="sm" onClick={() => setStage("note")}>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    void endLiveVoice();
+                    setStage("note");
+                  }}
+                >
                   Finish Interview &amp; Write Note
                 </Button>
               </div>
             </div>
+
+            {voiceConnecting && (
+              <p className="font-stamp text-xs text-accent">
+                CONNECTING SECURE VOICE CHANNEL…
+              </p>
+            )}
+            {voiceNotice && (
+              <p className="border border-highlight/40 bg-highlight-tint px-3.5 py-2 text-xs font-stamp text-highlight">
+                {voiceNotice}
+              </p>
+            )}
 
             {!textOnlyMode && (
               <VoiceTrace
