@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MedsideLogo } from "@/components/ui/MedsideLogo";
 import { getReleasedEncounters, getUngradedEncounters } from "@/data/encounterStore";
 
 export function FacultyQueue() {
@@ -28,12 +29,10 @@ export function FacultyQueue() {
 
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <header className="border-b border-rule bg-paper sticky top-0 z-20">
+      <header className="border-b border-rule bg-paper-elevated sticky top-0 z-20">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-          <div className="flex flex-wrap items-baseline gap-6">
-            <Link to="/" className="font-serif text-lg font-medium text-ink">
-              Clinical Reasoning Simulator
-            </Link>
+          <div className="flex flex-wrap items-center gap-6">
+            <MedsideLogo />
             <nav
               aria-label="Faculty sections"
               className="flex items-center gap-5 text-xs font-stamp uppercase tracking-wider"

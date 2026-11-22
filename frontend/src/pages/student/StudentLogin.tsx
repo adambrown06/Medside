@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { MedsideLogo } from "@/components/ui/MedsideLogo";
 
 export function StudentLogin() {
   const [studentId, setStudentId] = useState("");
@@ -22,10 +23,8 @@ export function StudentLogin() {
 
   return (
     <div className="min-h-screen bg-paper flex flex-col">
-      <header className="border-b border-rule px-5 sm:px-8 py-4 flex items-center justify-between">
-        <Link to="/" className="font-serif text-lg font-medium text-ink">
-          Clinical Reasoning Simulator
-        </Link>
+      <header className="border-b border-rule bg-paper-elevated px-5 sm:px-8 py-4 flex items-center justify-between">
+        <MedsideLogo />
         <Link
           to="/faculty"
           className="link-rule text-xs font-stamp uppercase tracking-wider text-ink-muted hover:text-ink"

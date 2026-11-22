@@ -1,28 +1,28 @@
 @import "tailwindcss";
 
 :root {
-  /* Core Palette — Clinical Case Monograph */
-  --paper: #F4F1EA;
-  --paper-recessed: #EBE7DE;
-  --paper-elevated: #F9F7F2;
-  --ink: #1A1917;
-  --ink-muted: #5C5852;
-  --rule: #D6D1C6;
-  --rule-strong: #B8B1A3;
+  /* Medside Visual Identity — Deep Clinical Navy + Calm Teal + Warm Off-White */
+  --paper: #F8FAFC;
+  --paper-recessed: #F1F5F9;
+  --paper-elevated: #FFFFFF;
+  --ink: #0F2942;
+  --ink-muted: #475569;
+  --rule: #E2E8F0;
+  --rule-strong: #CBD5E1;
 
-  /* Scarce Accent (deep surgical pine) & Rare Highlight (clinical terracotta) */
-  --accent: #184E4A;
-  --accent-hover: #113A37;
-  --accent-tint: #E6EFED;
-  --highlight: #9A3412;
-  --highlight-tint: #F7EAE4;
+  /* Scarce Accent (Calm Teal) & Rare Highlight (Triage Amber / Safety) */
+  --accent: #0D9488;
+  --accent-hover: #0F766E;
+  --accent-tint: #F0FDFA;
+  --highlight: #B45309;
+  --highlight-tint: #FFFBEB;
 
   /* Fluid Type Scale (1.25 ratio with clamp) */
   --step--1: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
   --step-0: clamp(0.9375rem, 0.9rem + 0.18vw, 1rem);
   --step-1: clamp(1.125rem, 1.05rem + 0.35vw, 1.25rem);
-  --step-2: clamp(1.45rem, 1.28rem + 0.7vw, 1.85rem);
-  --step-3: clamp(2rem, 1.65rem + 1.6vw, 2.9rem);
+  --step-2: clamp(1.4rem, 1.25rem + 0.65vw, 1.75rem);
+  --step-3: clamp(2rem, 1.65rem + 1.5vw, 2.85rem);
 
   /* Spacing rhythm */
   --space-xs: 0.5rem;
@@ -45,7 +45,8 @@
   --color-highlight: var(--highlight);
   --color-highlight-tint: var(--highlight-tint);
 
-  --font-serif: "Newsreader", Georgia, serif;
+  --font-display: "Plus Jakarta Sans", sans-serif;
+  --font-serif: "Plus Jakarta Sans", sans-serif;
   --font-sans: "IBM Plex Sans", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
@@ -63,16 +64,14 @@
     margin: 0;
     min-height: 100vh;
     background-color: var(--paper);
-    background-image: radial-gradient(rgba(26, 25, 23, 0.03) 0.5px, transparent 0.5px);
-    background-size: 14px 14px;
     color: var(--ink);
     overflow-x: hidden;
   }
 
   h1, h2, h3 {
-    font-family: var(--font-serif);
-    font-weight: 500;
-    letter-spacing: -0.02em;
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.022em;
     color: var(--ink);
   }
 
@@ -83,17 +82,19 @@
 }
 
 .type-display {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: var(--step-3);
-  line-height: 1.06;
-  letter-spacing: -0.025em;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
 }
 
 .type-heading {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: var(--step-2);
-  line-height: 1.18;
-  letter-spacing: -0.018em;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 .type-label {
@@ -134,7 +135,7 @@
   background-color: currentColor;
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .link-rule:hover::after,
@@ -155,12 +156,12 @@
 }
 
 .reveal {
-  animation: monograph-enter 440ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: monograph-enter 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .reveal-1 { animation-delay: 40ms; }
-.reveal-2 { animation-delay: 120ms; }
-.reveal-3 { animation-delay: 200ms; }
-.reveal-4 { animation-delay: 280ms; }
+.reveal-2 { animation-delay: 110ms; }
+.reveal-3 { animation-delay: 180ms; }
+.reveal-4 { animation-delay: 250ms; }
 
 @media (prefers-reduced-motion: reduce) {
   .reveal,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { BrowserRouter, Link, Route, Routes, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MedsideLogo } from "@/components/ui/MedsideLogo";
 import { SplitPane } from "@/components/ui/split-pane";
 import { VoiceTrace, type VoiceState } from "@/components/ui/voice-trace";
 import { AudioPlayer, formatTime } from "@/components/ui/audio-player";
@@ -244,16 +245,9 @@ function LandingPage() {
   return (
     <div className="min-h-screen bg-paper text-ink">
       {/* Masthead */}
-      <header className="border-b border-rule bg-paper sticky top-0 z-20">
+      <header className="border-b border-rule bg-paper-elevated sticky top-0 z-20">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-          <div className="flex items-baseline gap-3">
-            <Link to="/" className="font-serif text-lg font-medium tracking-tight text-ink">
-              Clinical Reasoning Simulator
-            </Link>
-            <span className="hidden sm:inline font-stamp text-[11px] uppercase tracking-[0.08em] text-ink-muted">
-              Formative OSCE Assessment
-            </span>
-          </div>
+          <MedsideLogo subtitle="Formative OSCE Assessment" />
 
           <nav aria-label="Portal sign in" className="flex items-center gap-3">
             <Link to="/student">
@@ -276,11 +270,12 @@ function LandingPage() {
           <div className="lg:col-span-7 space-y-5">
             <p className="type-label text-accent">Medical &amp; Health Professions Education</p>
             <h1 className="type-display">
-              Clinical interviewing, verified word for word.
+              Clinical reasoning, practiced at the bedside.
             </h1>
             <p className="max-w-xl text-base leading-relaxed text-ink-muted">
-              Voice-based standardized patients paired with verbatim transcript verification and
-              faculty-controlled feedback release.
+              Voice patient simulation with evidence-checked, faculty-controlled feedback. Students
+              practice real-time interviews and diagnostic reasoning while faculty maintain full
+              control over cases and rubrics.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link to="/student">
@@ -533,8 +528,8 @@ function LandingPage() {
         </section>
 
         <footer className="flex flex-wrap items-baseline justify-between gap-4 border-t border-rule pt-6 pb-8 text-xs font-stamp text-ink-muted">
-          <span>CLINICAL REASONING SIMULATOR</span>
-          <span>FORMATIVE CLINICAL ASSESSMENT PLATFORM</span>
+          <span>MEDSIDE · MEDSIDE.AI</span>
+          <span>VOICE PATIENT SIMULATION WITH EVIDENCE-CHECKED FEEDBACK</span>
         </footer>
       </main>
     </div>
@@ -561,10 +556,8 @@ function FacultyLogin() {
 
   return (
     <div className="min-h-screen bg-paper flex flex-col">
-      <header className="border-b border-rule px-6 py-4 flex items-center justify-between">
-        <Link to="/" className="font-serif text-lg font-medium text-ink">
-          Clinical Reasoning Simulator
-        </Link>
+      <header className="border-b border-rule bg-paper-elevated px-6 py-4 flex items-center justify-between">
+        <MedsideLogo />
         <Link to="/student" className="link-rule text-xs font-stamp uppercase tracking-wider text-ink-muted">
           Student Portal
         </Link>
