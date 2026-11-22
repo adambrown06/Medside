@@ -96,6 +96,9 @@ function StudentEncounterFlowInner() {
     },
   });
 
+  const conversationRef = useRef(conversation);
+  conversationRef.current = conversation;
+
   // Sync VoiceTrace visual state with live ElevenLabs speaking status
   useEffect(() => {
     if (conversation.status === "connected") {
@@ -108,14 +111,14 @@ function StudentEncounterFlowInner() {
     elapsedRef.current = elapsedSec;
   }, [elapsedSec]);
 
-  // End live ElevenLabs session cleanly on unmount
+  // End live ElevenLabs session ONLY on actual unmount (empty deps)
   useEffect(() => {
     return () => {
-      if (conversation.status === "connected") {
-        void conversation.endSession();
+      if (conversationRef.current.status === "connected") {
+        void conversationRef.current.endSession();
       }
     };
-  }, [conversation]);
+  }, []);
 
   // Stage 3: Post-encounter IDEA / SOAP reasoning note
   const [summary, setSummary] = useState("");
@@ -521,9 +524,15 @@ function StudentEncounterFlowInner() {
                         ? "CONNECTING SECURE VOICE CHANNEL…"
                         : "VOICE STANDBY"}
                   </Badge>
-                  <span className="font-stamp text-[11px] text-ink-muted">
-                    OPEN IN CHROME/EDGE IF EMBEDDED PREVIEW MUTES AUDIO
-                  </span>
+                  {conversation.status !== "connected" && !voiceConnecting && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => void startEncounter(false)}
+                    >
+                      Reconnect Voice
+                    </Button>
+                  )}
                 </div>
                 <VoiceTrace
                   state={voiceState}
