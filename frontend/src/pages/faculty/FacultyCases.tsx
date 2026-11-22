@@ -25,6 +25,9 @@ export function FacultyCases() {
   const [voiceId, setVoiceId] = useState<string>(PATIENT_VOICES[2].id);
   const [chiefComplaint, setChiefComplaint] = useState("");
   const [openingLine, setOpeningLine] = useState("");
+  const [intakeNote, setIntakeNote] = useState("");
+  const [medicationsText, setMedicationsText] = useState("");
+  const [preVisitResult, setPreVisitResult] = useState("");
   const [primaryDiagnosis, setPrimaryDiagnosis] = useState("");
   const [redFlagsText, setRedFlagsText] = useState("");
   const [formError, setFormError] = useState("");
@@ -74,6 +77,23 @@ export function FacultyCases() {
           rr: "16 /min",
           spo2: "98% RA",
           temp: "98.6 °F",
+        },
+        chart: {
+          intakeNote:
+            intakeNote.trim() || "Arrived on time for scheduled evaluation; appears mildly uncomfortable.",
+          medications: medicationsText
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean).length
+            ? medicationsText
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : ["None documented"],
+          allergies: "NKDA",
+          preVisitResults: preVisitResult.trim()
+            ? [{ label: "Pre-Visit Result / Record", value: preVisitResult.trim() }]
+            : [{ label: "Prior EHR Record", value: "No acute labs or imaging on file yet." }],
         },
         chiefComplaint: chiefComplaint.trim(),
         expectations: [
@@ -313,6 +333,47 @@ export function FacultyCases() {
                   value={openingLine}
                   onChange={(e) => setOpeningLine(e.target.value)}
                   placeholder="Optional custom opening line…"
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Nurse Intake Note (Optional)
+                </span>
+                <input
+                  type="text"
+                  value={intakeNote}
+                  onChange={(e) => setIntakeNote(e.target.value)}
+                  placeholder="e.g. Guarding RLQ at triage; afebrile earlier."
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Active Medications (Comma-Separated)
+                </span>
+                <input
+                  type="text"
+                  value={medicationsText}
+                  onChange={(e) => setMedicationsText(e.target.value)}
+                  placeholder="e.g. Lisinopril 10 mg, Ibuprofen PRN"
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Pre-Visit Lab / Imaging Result (Optional)
+                </span>
+                <input
+                  type="text"
+                  value={preVisitResult}
+                  onChange={(e) => setPreVisitResult(e.target.value)}
+                  placeholder="e.g. WBC 13.4 · CT/biopsy summary if applicable"
                   className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                 />
               </label>

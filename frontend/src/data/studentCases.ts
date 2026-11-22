@@ -27,6 +27,12 @@ export interface DoorSheetCase {
     spo2: string;
     temp: string;
   };
+  chart?: {
+    intakeNote: string;
+    medications: string[];
+    allergies: string;
+    preVisitResults: Array<{ label: string; value: string }>;
+  };
   chiefComplaint: string;
   expectations: Array<{ domain: string; text: string }>;
   sampleReplies: Array<{ keywords: string[]; reply: string }>;
@@ -54,6 +60,15 @@ export const CORE_CASES: DoorSheetCase[] = [
       rr: "18 /min",
       spo2: "97% RA",
       temp: "98.4 °F",
+    },
+    chart: {
+      intakeNote: "Walked into clinic unassisted; appears mildly uncomfortable at check-in.",
+      medications: ["Lisinopril 10 mg PO daily", "Atorvastatin 20 mg PO nightly", "Omeprazole 20 mg PRN"],
+      allergies: "NKDA",
+      preVisitResults: [
+        { label: "Prior Lipid Panel (6 mo ago)", value: "LDL 158 mg/dL · HDL 38 mg/dL · Total Chol 224 mg/dL" },
+        { label: "Baseline Clinic Note", value: "History of hypertension, hyperlipidemia, and chronic GERD." },
+      ],
     },
     chiefComplaint: "Two days of intermittent burning chest discomfort.",
     expectations: [
@@ -98,6 +113,15 @@ export const CORE_CASES: DoorSheetCase[] = [
       spo2: "98% RA",
       temp: "98.1 °F",
     },
+    chart: {
+      intakeNote: "Arrived alone for scheduled pathology follow-up; calm but visibly anxious.",
+      medications: ["Levothyroxine 50 mcg PO daily", "Vitamin D3 1000 IU daily"],
+      allergies: "Penicillin (rash)",
+      preVisitResults: [
+        { label: "CT Chest w/ Contrast (2 wk ago)", value: "2.8 cm spiculated right upper lobe pulmonary nodule; mild hilar prominence." },
+        { label: "CT-Guided Biopsy Pathology (Final)", value: "Positive for primary non-small cell lung adenocarcinoma (TTF-1 positive). Molecular panel & staging PET-CT pending." },
+      ],
+    },
     chiefComplaint: "Follow-up visit to review CT-guided lung biopsy results.",
     expectations: [
       { domain: "Communication", text: "Assess patient understanding, deliver clear language, and pause for emotion." },
@@ -140,6 +164,15 @@ export const CORE_CASES: DoorSheetCase[] = [
       rr: "22 /min",
       spo2: "94% RA",
       temp: "98.8 °F",
+    },
+    chart: {
+      intakeNote: "Mildly tachypneic at rest; prefers sitting upright on exam table.",
+      medications: ["Ethinyl estradiol / norgestimate (combined OCP) daily"],
+      allergies: "NKDA",
+      preVisitResults: [
+        { label: "Triage Pulse Oximetry", value: "SpO₂ 94% on room air (drops to 91% with brief ambulation)." },
+        { label: "Prior EHR Problem List", value: "No documented history of asthma, COPD, or cardiac disease." },
+      ],
     },
     chiefComplaint: "Acute onset dyspnea and right-sided pleuritic chest pain since this morning.",
     expectations: [

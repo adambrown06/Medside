@@ -43,6 +43,7 @@ function StudentEncounterFlowInner() {
 
   const [stage, setStage] = useState<Stage>("door");
   const [supportOpen, setSupportOpen] = useState(false);
+  const [chartDrawerOpen, setChartDrawerOpen] = useState(false);
 
   // Stage 1: Consent (3 independent choices; optional ones default OFF)
   const [consentPractice, setConsentPractice] = useState(false);
@@ -341,6 +342,53 @@ function StudentEncounterFlowInner() {
               ))}
             </dl>
 
+            {/* Tailored Pre-Visit EHR Chart (Intake, Meds/Allergies, Available Results) */}
+            {baseCase.chart && (
+              <div className="border border-rule bg-paper-elevated divide-y divide-rule">
+                <div className="px-5 py-3 bg-paper-recessed/50 flex flex-wrap items-center justify-between gap-2">
+                  <span className="type-label text-ink">Pre-Visit Clinical Chart</span>
+                  <span className="font-stamp text-[11px] text-ink-muted">
+                    ALLERGIES: <strong className="text-ink">{baseCase.chart.allergies}</strong>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-rule">
+                  <div className="p-5 space-y-3">
+                    <div>
+                      <p className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                        NURSE INTAKE NOTE
+                      </p>
+                      <p className="text-sm text-ink mt-1 leading-relaxed">
+                        {baseCase.chart.intakeNote}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                        ACTIVE MEDICATIONS
+                      </p>
+                      <ul className="mt-1 space-y-0.5 text-sm text-ink">
+                        {baseCase.chart.medications.map((med, i) => (
+                          <li key={i}>· {med}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div className="p-5 space-y-2.5">
+                    <p className="font-stamp text-[10px] uppercase tracking-wider text-accent">
+                      AVAILABLE PRE-VISIT RESULTS &amp; PRIOR RECORDS
+                    </p>
+                    {baseCase.chart.preVisitResults.map((res, i) => (
+                      <div key={i} className="border-l-2 border-accent/60 pl-3 py-0.5">
+                        <p className="font-stamp text-[11px] text-ink-muted">{res.label}</p>
+                        <p className="text-sm text-ink mt-0.5 leading-snug">{res.value}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Chief Complaint & Rubric Transparency Strip */}
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
               <div className="lg:col-span-5 space-y-4">
@@ -468,7 +516,14 @@ function StudentEncounterFlowInner() {
                 </h1>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setChartDrawerOpen((o) => !o)}
+                >
+                  {chartDrawerOpen ? "Hide Chart" : "View Chart"}
+                </Button>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -492,6 +547,42 @@ function StudentEncounterFlowInner() {
                 </Button>
               </div>
             </div>
+
+            {/* Collapsible In-Room Quick Chart Drawer */}
+            {chartDrawerOpen && (
+              <div className="border border-ink/30 bg-paper-elevated p-4 space-y-3 reveal reveal-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
+                  <span className="type-label text-accent">In-Room Quick Chart</span>
+                  <span className="font-stamp text-[11px] text-ink-muted">
+                    BP {baseCase.vitals.bp} · HR {baseCase.vitals.hr} · RR {baseCase.vitals.rr} · SpO₂{" "}
+                    {baseCase.vitals.spo2} · T {baseCase.vitals.temp}
+                  </span>
+                </div>
+                {baseCase.chart ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div className="space-y-1.5">
+                      <p className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                        INTAKE &amp; MEDS ({baseCase.chart.allergies})
+                      </p>
+                      <p className="text-ink">{baseCase.chart.intakeNote}</p>
+                      <p className="text-ink-muted">{baseCase.chart.medications.join(" · ")}</p>
+                    </div>
+                    <div className="space-y-1.5">
+                      <p className="font-stamp text-[10px] uppercase tracking-wider text-accent">
+                        PRE-VISIT RESULTS
+                      </p>
+                      {baseCase.chart.preVisitResults.map((r, i) => (
+                        <p key={i} className="text-ink">
+                          <strong className="font-medium">{r.label}:</strong> {r.value}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-ink-muted">{baseCase.chiefComplaint}</p>
+                )}
+              </div>
+            )}
 
             {voiceConnecting && (
               <p className="font-stamp text-xs text-accent">
