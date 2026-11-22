@@ -34,12 +34,36 @@ function StudentEncounterFlowInner() {
 
   const customConfig = (
     location.state as {
-      customConfig?: { specialty: string; demeanor: string; focus: string };
+      customConfig?: {
+        specialty: string;
+        demeanor: string;
+        focus: string;
+        intakeNote?: string;
+        preVisitResult?: string;
+      };
     } | null
   )?.customConfig;
 
   const allCases = getAllStudentCases();
-  const baseCase = allCases.find((c) => c.id === caseId) ?? allCases[0];
+  const rawCase = allCases.find((c) => c.id === caseId) ?? allCases[0];
+  const baseCase =
+    customConfig?.intakeNote || customConfig?.preVisitResult
+      ? {
+          ...rawCase,
+          chart: {
+            intakeNote:
+              customConfig.intakeNote ?? rawCase.chart?.intakeNote ?? "Arrived for evaluation.",
+            medications: rawCase.chart?.medications ?? ["None documented"],
+            allergies: rawCase.chart?.allergies ?? "NKDA",
+            preVisitResults: customConfig.preVisitResult
+              ? [
+                  { label: "Custom Pre-Visit Result", value: customConfig.preVisitResult },
+                  ...(rawCase.chart?.preVisitResults ?? []),
+                ]
+              : (rawCase.chart?.preVisitResults ?? []),
+          },
+        }
+      : rawCase;
 
   const [stage, setStage] = useState<Stage>("door");
   const [supportOpen, setSupportOpen] = useState(false);

@@ -21,6 +21,8 @@ export function StudentHub() {
   const [complaintId, setComplaintId] = useState(CUSTOMIZER_OPTIONS.complaints[0].id);
   const [demeanor, setDemeanor] = useState(CUSTOMIZER_OPTIONS.demeanors[0]);
   const [focus, setFocus] = useState(CUSTOMIZER_OPTIONS.rubricFocus[0]);
+  const [customChartNote, setCustomChartNote] = useState("");
+  const [customPreVisitResult, setCustomPreVisitResult] = useState("");
 
   const handleJoinByCode = (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,7 +41,13 @@ export function StudentHub() {
     e.preventDefault();
     navigate(`/student/encounter/${complaintId}`, {
       state: {
-        customConfig: { specialty, demeanor, focus },
+        customConfig: {
+          specialty,
+          demeanor,
+          focus,
+          intakeNote: customChartNote.trim() || undefined,
+          preVisitResult: customPreVisitResult.trim() || undefined,
+        },
       },
     });
   };
@@ -308,6 +316,34 @@ export function StudentHub() {
                     </option>
                   ))}
                 </select>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 border-t border-rule pt-4">
+              <label className="space-y-1.5">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Custom Intake / Triage Note (Optional)
+                </span>
+                <input
+                  type="text"
+                  value={customChartNote}
+                  onChange={(e) => setCustomChartNote(e.target.value)}
+                  placeholder="e.g. Referred from urgent care for persistent dyspnea"
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Pre-Visit Lab / Imaging Result (Optional)
+                </span>
+                <input
+                  type="text"
+                  value={customPreVisitResult}
+                  onChange={(e) => setCustomPreVisitResult(e.target.value)}
+                  placeholder="e.g. D-dimer elevated; CXR clear"
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
               </label>
             </div>
 

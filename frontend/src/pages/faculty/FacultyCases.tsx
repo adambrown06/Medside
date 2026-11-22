@@ -27,6 +27,7 @@ export function FacultyCases() {
   const [openingLine, setOpeningLine] = useState("");
   const [intakeNote, setIntakeNote] = useState("");
   const [medicationsText, setMedicationsText] = useState("");
+  const [allergiesText, setAllergiesText] = useState("NKDA");
   const [preVisitResult, setPreVisitResult] = useState("");
   const [primaryDiagnosis, setPrimaryDiagnosis] = useState("");
   const [redFlagsText, setRedFlagsText] = useState("");
@@ -90,7 +91,7 @@ export function FacultyCases() {
                 .map((s) => s.trim())
                 .filter(Boolean)
             : ["None documented"],
-          allergies: "NKDA",
+          allergies: allergiesText.trim() || "NKDA",
           preVisitResults: preVisitResult.trim()
             ? [{ label: "Pre-Visit Result / Record", value: preVisitResult.trim() }]
             : [{ label: "Prior EHR Record", value: "No acute labs or imaging on file yet." }],
@@ -338,7 +339,7 @@ export function FacultyCases() {
               </label>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
               <label className="space-y-1">
                 <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
                   Nurse Intake Note (Optional)
@@ -367,13 +368,26 @@ export function FacultyCases() {
 
               <label className="space-y-1">
                 <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Allergies
+                </span>
+                <input
+                  type="text"
+                  value={allergiesText}
+                  onChange={(e) => setAllergiesText(e.target.value)}
+                  placeholder="e.g. NKDA or Penicillin (rash)"
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
                   Pre-Visit Lab / Imaging Result (Optional)
                 </span>
                 <input
                   type="text"
                   value={preVisitResult}
                   onChange={(e) => setPreVisitResult(e.target.value)}
-                  placeholder="e.g. WBC 13.4 · CT/biopsy summary if applicable"
+                  placeholder="e.g. WBC 13.4 · CT/biopsy summary"
                   className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                 />
               </label>
