@@ -1,10 +1,22 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SplitPane } from "@/components/ui/split-pane";
 import { AudioPlayer, formatTime } from "@/components/ui/audio-player";
 import { FACULTY_ENCOUNTERS, OVERRIDE_REASONS } from "@/data/facultyQueue";
+
+type PinTag = "Strength" | "Missed Opportunity" | "Empathy Cue" | "Follow-Up";
+
+interface TimestampPin {
+  id: string;
+  turnIndex: number;
+  timeSec: number;
+  tag: PinTag;
+  note: string;
+}
+
+const PIN_TAGS: PinTag[] = ["Strength", "Missed Opportunity", "Empathy Cue", "Follow-Up"];
 
 export function FacultyVerifier() {
   const { encounterId } = useParams<{ encounterId: string }>();
@@ -25,8 +37,45 @@ export function FacultyVerifier() {
   const [feedbackDraft, setFeedbackDraft] = useState(encounter.aiDraft.overallFeedback);
   const [released, setReleased] = useState(false);
 
+  // Timestamped Faculty Coaching Pins
+  const [pins, setPins] = useState<TimestampPin[]>([]);
+  const [pinningTurn, setPinningTurn] = useState<number | null>(null);
+  const [pinTag, setPinTag] = useState<PinTag>("Strength");
+  const [pinText, setPinText] = useState("");
+
+  const turnRefs = useRef<Record<number, HTMLLIElement | null>>({});
+
   const selectedItem =
     encounter.items.find((i) => i.id === selectedId) ?? encounter.items[0];
+
+  // Active turn synced directly to the AudioPlayer slider
+  const activeTurnIndex = useMemo(() => {
+    const idx = encounter.transcript.findIndex(
+      (t) => audioSec >= t.startSec && audioSec <= t.endSec,
+    );
+    return idx === -1 ? encounter.transcript.length - 1 : idx;
+  }, [audioSec, encounter.transcript]);
+
+  // Auto-scroll active turn into view when slider moves or Play advances
+  useEffect(() => {
+    if (leftTab !== "transcript") return;
+    const el = turnRefs.current[activeTurnIndex];
+    if (el) {
+      el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }, [activeTurnIndex, leftTab]);
+
+  const handleSeek = useCallback(
+    (sec: number) => {
+      setAudioSec(sec);
+      const turn = encounter.transcript.find((t) => sec >= t.startSec && sec <= t.endSec);
+      if (turn) {
+        const linked = encounter.items.find((i) => i.turnIndex === turn.index);
+        if (linked) setSelectedId(linked.id);
+      }
+    },
+    [encounter.items, encounter.transcript],
+  );
 
   const unresolvedFlags = encounter.items.filter(
     (i) => i.aiStatus === "flagged" && !decisions[i.id],
@@ -44,6 +93,7 @@ export function FacultyVerifier() {
     if (!item) return;
     setSelectedId(id);
     setOverridePickerOpen(false);
+    setPlaying(false);
     if (item.noteField) {
       setLeftTab("note");
     } else {
@@ -63,6 +113,31 @@ export function FacultyVerifier() {
       [selectedId]: { action: "overridden", reason },
     }));
     setOverridePickerOpen(false);
+  };
+
+  const handleSavePin = (turnIndex: number, timeSec: number) => {
+    const cleaned = pinText.trim();
+    if (!cleaned) return;
+    setPins((prev) => [
+      ...prev,
+      {
+        id: `${turnIndex}-${Date.now()}`,
+        turnIndex,
+        timeSec,
+        tag: pinTag,
+        note: cleaned,
+      },
+    ]);
+    setPinText("");
+    setPinningTurn(null);
+  };
+
+  const handleAppendPinsToFeedback = () => {
+    if (pins.length === 0) return;
+    const summaryLines = pins
+      .map((p) => `[${formatTime(p.timeSec)} · ${p.tag}] ${p.note}`)
+      .join("\n");
+    setFeedbackDraft((prev) => `${prev.trim()}\n\nTimestamped coaching notes:\n${summaryLines}`);
   };
 
   return (
@@ -114,7 +189,7 @@ export function FacultyVerifier() {
               AI Verified
             </dd>
             <p className="text-xs text-ink-muted mt-0.5">
-              {encounter.items.filter((i) => i.aiStatus !== "met").length} needing faculty check
+              {pins.length} faculty timestamp pin(s) added
             </p>
           </div>
           <div className="p-4">
@@ -144,13 +219,13 @@ export function FacultyVerifier() {
           </div>
         </dl>
 
-        {/* AI-Generated Pre-Grade Summary & Overall Feedback Suggestion Banner */}
+        {/* AI-Generated Pre-Grade Summary & Editable Overall Feedback */}
         <section className="border border-rule bg-paper-elevated p-6 space-y-4 reveal reveal-1">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <Badge variant="triage">{encounter.aiDraft.label}</Badge>
               <span className="font-stamp text-xs text-ink">
-                SUGGESTED BAND: <strong>{encounter.aiDraft.suggestedBand}</strong>
+                FINAL BAND: <strong>{finalBand}</strong>
               </span>
             </div>
             <span className="font-stamp text-[11px] text-ink-muted">
@@ -166,17 +241,28 @@ export function FacultyVerifier() {
               </p>
             </div>
 
-            <label className="block space-y-1.5">
-              <span className="type-label text-ink-muted">
-                Overall Formative Feedback (AI Draft — Edit Before Release)
-              </span>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="type-label text-ink-muted">
+                  Overall Formative Feedback (Editable)
+                </span>
+                {pins.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleAppendPinsToFeedback}
+                    className="link-rule font-stamp text-[11px] uppercase tracking-wider text-accent cursor-pointer"
+                  >
+                    + Insert {pins.length} Pin(s)
+                  </button>
+                )}
+              </div>
               <textarea
                 rows={3}
                 value={feedbackDraft}
                 onChange={(e) => setFeedbackDraft(e.target.value)}
                 className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
               />
-            </label>
+            </div>
           </div>
         </section>
 
@@ -184,7 +270,7 @@ export function FacultyVerifier() {
         <SplitPane
           left={
             <div className="space-y-5">
-              <div className="flex items-center justify-between border-b border-rule pb-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2.5">
                 <div className="flex items-center gap-4">
                   <button
                     type="button"
@@ -210,33 +296,134 @@ export function FacultyVerifier() {
                   </button>
                 </div>
                 <span className="font-stamp text-[11px] text-ink-muted">
-                  VERBATIM EVIDENCE VIEWER
+                  ACTIVE TURN {String(activeTurnIndex + 1).padStart(2, "0")} · CLICK ANY TURN TO TAG
                 </span>
               </div>
 
               {leftTab === "transcript" ? (
-                <ol className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                <ol className="space-y-3 max-h-[440px] overflow-y-auto pr-1">
                   {encounter.transcript.map((turn) => {
+                    const isCurrentTime = turn.index === activeTurnIndex;
                     const isCited = selectedItem.turnIndex === turn.index;
+                    const turnPins = pins.filter((p) => p.turnIndex === turn.index);
+                    const isComposing = pinningTurn === turn.index;
+
                     return (
                       <li
                         key={turn.index}
-                        onClick={() => setAudioSec(turn.startSec)}
+                        ref={(el) => {
+                          turnRefs.current[turn.index] = el;
+                        }}
+                        onClick={() => handleSeek(turn.startSec)}
                         className={
                           isCited
-                            ? "border-l-2 border-accent bg-accent-tint/80 pl-4 pr-3 py-2.5 cursor-pointer"
-                            : "border-l-2 border-transparent pl-4 pr-3 py-1.5 hover:bg-paper-recessed/40 cursor-pointer"
+                            ? "border-l-2 border-accent bg-accent-tint/80 pl-4 pr-3 py-2.5 cursor-pointer transition-colors"
+                            : isCurrentTime
+                              ? "border-l-2 border-ink bg-paper-recessed/70 pl-4 pr-3 py-2.5 cursor-pointer transition-colors"
+                              : "border-l-2 border-transparent pl-4 pr-3 py-2 hover:bg-paper-recessed/35 cursor-pointer transition-colors"
                         }
                       >
-                        <div className="flex items-baseline justify-between gap-2 mb-0.5">
-                          <span className="font-stamp text-[11px] text-ink-muted">
-                            {formatTime(turn.startSec)} · {turn.speaker}
-                          </span>
-                          {isCited && (
-                            <Badge variant="verified">VERIFIED · {formatTime(turn.startSec)}</Badge>
-                          )}
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-stamp text-[11px] text-ink-muted">
+                              {formatTime(turn.startSec)} · {turn.speaker}
+                            </span>
+                            {isCurrentTime && (
+                              <span className="font-stamp text-[10px] uppercase tracking-wider text-ink font-medium">
+                                NOW PLAYING
+                              </span>
+                            )}
+                            {isCited && (
+                              <Badge variant="verified">AI VERIFIED · {formatTime(turn.startSec)}</Badge>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setAudioSec(turn.startSec);
+                              setPinningTurn(isComposing ? null : turn.index);
+                            }}
+                            className="font-stamp text-[10px] uppercase tracking-wider text-accent hover:underline cursor-pointer"
+                          >
+                            {isComposing ? "Cancel" : `+ Tag @ ${formatTime(turn.startSec)}`}
+                          </button>
                         </div>
+
                         <p className="type-transcript text-ink">“{turn.text}”</p>
+
+                        {/* Existing Faculty Pins on this Timestamp */}
+                        {turnPins.length > 0 && (
+                          <div className="mt-2 space-y-1.5">
+                            {turnPins.map((p) => (
+                              <div
+                                key={p.id}
+                                onClick={(e) => e.stopPropagation()}
+                                className="flex items-baseline justify-between gap-2 border border-ink/20 bg-paper-elevated px-2.5 py-1.5 text-xs"
+                              >
+                                <div>
+                                  <span className="font-stamp text-[10px] uppercase tracking-wider text-accent mr-2">
+                                    FACULTY · {p.tag}
+                                  </span>
+                                  <span className="text-ink">{p.note}</span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPins((prev) => prev.filter((x) => x.id !== p.id))
+                                  }
+                                  className="font-stamp text-[10px] text-ink-muted hover:text-highlight cursor-pointer"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Inline Timestamped Coaching Composer */}
+                        {isComposing && (
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="mt-2.5 border border-ink bg-paper-elevated p-3 space-y-2.5"
+                          >
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {PIN_TAGS.map((tag) => (
+                                <button
+                                  key={tag}
+                                  type="button"
+                                  onClick={() => setPinTag(tag)}
+                                  className={
+                                    pinTag === tag
+                                      ? "px-2 py-0.5 font-stamp text-[10px] uppercase tracking-wider bg-accent text-paper-elevated cursor-pointer"
+                                      : "px-2 py-0.5 font-stamp text-[10px] uppercase tracking-wider border border-rule text-ink-muted hover:text-ink cursor-pointer"
+                                  }
+                                >
+                                  {tag}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                value={pinText}
+                                onChange={(e) => setPinText(e.target.value)}
+                                placeholder={`Add coaching direction for ${formatTime(turn.startSec)}…`}
+                                autoFocus
+                                className="flex-1 border border-rule-strong bg-paper px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="primary"
+                                onClick={() => handleSavePin(turn.index, turn.startSec)}
+                              >
+                                Save Pin
+                              </Button>
+                            </div>
+                          </div>
+                        )}
                       </li>
                     );
                   })}
@@ -282,14 +469,14 @@ export function FacultyVerifier() {
                 currentSec={audioSec}
                 playing={playing}
                 onTogglePlay={() => setPlaying((p) => !p)}
-                onSeek={setAudioSec}
+                onSeek={handleSeek}
               />
             </div>
           }
           right={
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="type-label text-ink-muted">Rubric adjudication</span>
+                <span className="type-label text-ink-muted">AI Review &amp; Faculty Adjudication</span>
                 <span className="font-stamp text-xs text-ink-muted">
                   {Object.keys(decisions).length} / {encounter.items.length} REVIEWED
                 </span>
