@@ -23,8 +23,6 @@ interface MockTurn {
   linkedTo?: ReviewItemId;
 }
 
-const ENCOUNTER_DURATION = 270;
-
 const MOCK_TRANSCRIPT: MockTurn[] = [
   {
     index: 0,
@@ -101,6 +99,8 @@ const MOCK_TRANSCRIPT: MockTurn[] = [
     text: "Honestly, yes. I’ve been trying to tell myself it’s just reflux, but I’m worried.",
   },
 ];
+
+const ENCOUNTER_DURATION = Math.max(...MOCK_TRANSCRIPT.map((t) => t.endSec));
 
 interface RubricItem {
   id: ReviewItemId;

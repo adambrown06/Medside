@@ -48,6 +48,15 @@ export function FacultyVerifier() {
   const selectedItem =
     encounter.items.find((i) => i.id === selectedId) ?? encounter.items[0];
 
+  // Derive timeline duration directly from the final transcript turn so the slider can never overshoot
+  const timelineDurationSec = useMemo(
+    () =>
+      encounter.transcript.length > 0
+        ? Math.max(...encounter.transcript.map((t) => t.endSec))
+        : encounter.durationSec,
+    [encounter.transcript, encounter.durationSec],
+  );
+
   // Active turn synced directly to the AudioPlayer slider
   const activeTurnIndex = useMemo(() => {
     const idx = encounter.transcript.findIndex(
@@ -67,14 +76,15 @@ export function FacultyVerifier() {
 
   const handleSeek = useCallback(
     (sec: number) => {
-      setAudioSec(sec);
-      const turn = encounter.transcript.find((t) => sec >= t.startSec && sec <= t.endSec);
+      const clamped = Math.max(0, Math.min(sec, timelineDurationSec));
+      setAudioSec(clamped);
+      const turn = encounter.transcript.find((t) => clamped >= t.startSec && clamped <= t.endSec);
       if (turn) {
         const linked = encounter.items.find((i) => i.turnIndex === turn.index);
         if (linked) setSelectedId(linked.id);
       }
     },
-    [encounter.items, encounter.transcript],
+    [encounter.items, encounter.transcript, timelineDurationSec],
   );
 
   const unresolvedFlags = encounter.items.filter(
@@ -177,7 +187,7 @@ export function FacultyVerifier() {
               {encounter.studentId} · {encounter.cohort}
             </dd>
             <p className="text-xs text-ink-muted mt-0.5">
-              {encounter.caseTitle} ({formatTime(encounter.durationSec)})
+              {encounter.caseTitle} ({formatTime(timelineDurationSec)})
             </p>
           </div>
           <div className="p-4">
@@ -465,8 +475,8 @@ export function FacultyVerifier() {
               )}
 
               <AudioPlayer
-                durationSec={encounter.durationSec}
-                currentSec={audioSec}
+                durationSec={timelineDurationSec}
+                currentSec={Math.min(audioSec, timelineDurationSec)}
                 playing={playing}
                 onTogglePlay={() => setPlaying((p) => !p)}
                 onSeek={handleSeek}
