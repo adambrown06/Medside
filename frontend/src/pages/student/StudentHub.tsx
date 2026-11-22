@@ -6,12 +6,29 @@ import { CORE_CASES, CUSTOMIZER_OPTIONS } from "@/data/studentCases";
 
 export function StudentHub() {
   const navigate = useNavigate();
-  const cohort = sessionStorage.getItem("crs_student_cohort") || "MS2-COHORT";
+  const studentId = sessionStorage.getItem("crs_student_id") || "STU-2041";
+  const cohort = sessionStorage.getItem("crs_student_cohort") || "MS2-FALL";
+
+  const [encounterCode, setEncounterCode] = useState("");
+  const [codeError, setCodeError] = useState("");
 
   const [specialty, setSpecialty] = useState(CUSTOMIZER_OPTIONS.specialties[0]);
   const [complaintId, setComplaintId] = useState(CUSTOMIZER_OPTIONS.complaints[0].id);
   const [demeanor, setDemeanor] = useState(CUSTOMIZER_OPTIONS.demeanors[0]);
   const [focus, setFocus] = useState(CUSTOMIZER_OPTIONS.rubricFocus[0]);
+
+  const handleJoinByCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = encounterCode.trim();
+    if (!cleaned) {
+      setCodeError("Enter the encounter code provided by your faculty.");
+      return;
+    }
+    setCodeError("");
+    navigate("/student/encounter/chest-pain-58m", {
+      state: { encounterCode: cleaned },
+    });
+  };
 
   const handleLaunchCustom = (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,12 +44,12 @@ export function StudentHub() {
       {/* Header */}
       <header className="border-b border-rule bg-paper sticky top-0 z-20">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-          <div className="flex items-baseline gap-3">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <Link to="/" className="font-serif text-lg font-medium text-ink">
               Clinical Reasoning Simulator
             </Link>
             <span className="font-stamp text-[11px] uppercase tracking-[0.08em] text-ink-muted">
-              Student Hub · {cohort}
+              {studentId} · {cohort}
             </span>
           </div>
 
@@ -42,7 +59,7 @@ export function StudentHub() {
             </span>
             <Link to="/student">
               <Button variant="secondary" size="sm">
-                Switch Code
+                Sign Out
               </Button>
             </Link>
           </div>
@@ -53,11 +70,11 @@ export function StudentHub() {
         {/* Intro */}
         <section className="reveal reveal-1 flex flex-wrap items-end justify-between gap-6 border-b border-rule pb-8">
           <div className="space-y-2 max-w-2xl">
-            <p className="type-label text-accent">Your Clinical Practice Space</p>
+            <p className="type-label text-accent">Student Practice Hub</p>
             <h1 className="type-display">Choose a patient encounter.</h1>
             <p className="text-base text-ink-muted leading-relaxed">
-              Review the door sheet before you begin, take the interview at your own pace, and
-              pause anytime without penalty.
+              Enter a faculty encounter code, launch an assigned clinical station, or configure your
+              own practice scenario.
             </p>
           </div>
           <div className="font-stamp text-xs text-ink-muted space-y-1 text-left sm:text-right">
@@ -66,11 +83,43 @@ export function StudentHub() {
           </div>
         </section>
 
-        {/* Module 1 — Assigned by School */}
-        <section className="reveal reveal-2 space-y-5">
+        {/* Module 1 — Join by Faculty Encounter Code */}
+        <section className="reveal reveal-2 space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <div>
-              <p className="type-label text-ink-muted">01 / Assigned by School</p>
+              <p className="type-label text-ink-muted">01 / Direct Station Access</p>
+              <h2 className="type-heading mt-1">Have a faculty encounter code?</h2>
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleJoinByCode}
+            className="border border-rule bg-paper-elevated p-5 flex flex-col sm:flex-row sm:items-end gap-4"
+          >
+            <label className="flex-1 space-y-1.5">
+              <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                Faculty-Provided Encounter Code
+              </span>
+              <input
+                type="text"
+                value={encounterCode}
+                onChange={(e) => setEncounterCode(e.target.value)}
+                placeholder="e.g. ENC-4821"
+                className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm font-stamp text-ink focus:border-accent focus:outline-none"
+              />
+            </label>
+            <Button type="submit" variant="primary">
+              Join Station
+            </Button>
+          </form>
+          {codeError && <p className="text-xs font-stamp text-highlight">{codeError}</p>}
+        </section>
+
+        {/* Module 2 — Assigned by Faculty */}
+        <section className="reveal reveal-3 space-y-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <div>
+              <p className="type-label text-ink-muted">02 / Assigned by Faculty</p>
               <h2 className="type-heading mt-1">Core clinical stations</h2>
             </div>
             <span className="font-stamp text-xs text-ink-muted">
@@ -121,11 +170,11 @@ export function StudentHub() {
           </div>
         </section>
 
-        {/* Module 2 — Structured Custom Practice Builder */}
-        <section className="reveal reveal-3 space-y-5">
+        {/* Module 3 — Structured Custom Practice Builder */}
+        <section className="reveal reveal-4 space-y-5">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <div>
-              <p className="type-label text-ink-muted">02 / Self-Directed Practice</p>
+              <p className="type-label text-ink-muted">03 / Self-Directed Practice</p>
               <h2 className="type-heading mt-1">Configure a custom station</h2>
             </div>
             <span className="font-stamp text-xs text-ink-muted">
