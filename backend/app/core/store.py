@@ -5,11 +5,17 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 from sqlalchemy.pool import StaticPool
 
 from .errors import NotFound
-from .models import Encounter, now
+from .models import Case, Encounter, now
 
 
 class Base(DeclarativeBase):
     pass
+
+
+class CustomCaseRow(Base):
+    __tablename__ = "custom_cases"
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    data: Mapped[dict] = mapped_column(JSON)
 
 
 class EncounterRow(Base):
@@ -73,3 +79,11 @@ class Store:
                 {"at": r.at, "actor": r.actor, "event": r.event, "detail": r.detail}
                 for r in s.scalars(query)
             ]
+
+    def save_case(self, case: Case) -> None:
+        with Session(self.engine) as s, s.begin():
+            s.merge(CustomCaseRow(id=case.id, data=case.model_dump(mode="json")))
+
+    def all_cases(self) -> list[Case]:
+        with Session(self.engine) as s:
+            return [Case.model_validate(r.data) for r in s.scalars(select(CustomCaseRow))]

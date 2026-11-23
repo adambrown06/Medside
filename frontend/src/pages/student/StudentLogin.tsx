@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { MedsideLogo } from "@/components/ui/MedsideLogo";
+import { api } from "@/lib/api";
 
 export function StudentLogin() {
   const [studentId, setStudentId] = useState("");
@@ -9,15 +10,22 @@ export function StudentLogin() {
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanedId = studentId.trim();
     if (!cleanedId) {
       setError("Enter your unique student ID or institutional email to sign in.");
       return;
     }
+    const cleanedCohort = cohortCode.trim() || "UNASSIGNED";
     sessionStorage.setItem("crs_student_id", cleanedId);
-    sessionStorage.setItem("crs_student_cohort", cohortCode.trim() || "UNASSIGNED");
+    sessionStorage.setItem("crs_student_cohort", cleanedCohort);
+    try {
+      const auth = await api.loginStudent(cleanedId, cleanedCohort);
+      sessionStorage.setItem("crs_student_token", auth.token);
+    } catch {
+      // Offline local fallback
+    }
     navigate("/student/hub");
   };
 

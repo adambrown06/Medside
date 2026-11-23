@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: medside
+    runtime: docker
+    plan: starter
+    region: ohio
+    healthCheckPath: /health
+    envVars:
+      - key: FACULTY_CODE
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SCORER
+        value: claude
+      - key: SCORER_MODEL
+        value: claude-haiku-5-5
+      - key: VOICE
+        value: elevenlabs
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: VOICE_RECORD_AUDIO
+        value: "true"
+      - key: VOICE_RETENTION_DAYS
+        value: "7"
+      - key: RATE_LIMIT_PER_MIN
+        value: "120"
+      - key: CORS_ORIGINS
+        value: "https://medside.ai,https://app.medside.ai"
+      - key: ALLOW_HUMAN_SESSIONS
+        value: "false"
+      - key: LICENSING_EXPORT_ENABLED
+        value: "false"

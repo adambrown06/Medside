@@ -82,6 +82,7 @@ function StudentEncounterFlowInner() {
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
   const [voiceNotice, setVoiceNotice] = useState("");
   const [voiceConnecting, setVoiceConnecting] = useState(false);
+  const [voiceSessionId, setVoiceSessionId] = useState<string | null>(null);
   const [draftInput, setDraftInput] = useState("");
   const [turns, setTurns] = useState<TranscriptTurn[]>([
     { speaker: "PATIENT", timeSec: 0, time: "00:00", text: baseCase.patient.openingLine },
@@ -177,7 +178,7 @@ function StudentEncounterFlowInner() {
     setVoiceConnecting(true);
     try {
       await navigator.mediaDevices.getUserMedia({ audio: true });
-      const { signed_url } = await api.createVoiceSession(
+      const { session_id, signed_url } = await api.createVoiceSession(
         baseCase.id,
         {
           version: "v1",
@@ -207,6 +208,7 @@ function StudentEncounterFlowInner() {
           },
         },
       );
+      setVoiceSessionId(session_id);
       if (!signed_url.startsWith("wss://")) {
         throw new Error("Voice backend is running in offline mode");
       }
@@ -265,21 +267,47 @@ function StudentEncounterFlowInner() {
     setNoteError("");
     const studentId = sessionStorage.getItem("crs_student_id") || "STU-2041";
     const cohort = sessionStorage.getItem("crs_student_cohort") || "MS2-FALL";
+    const notePayload = {
+      problemRepresentation: summary.trim(),
+      differential: validDiffs,
+      tests: workup
+        .split(/[,\n]/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+      uncertainty: uncertainty.trim(),
+    };
     const saved = submitStudentEncounter({
       studentId,
       cohort,
       caseData: baseCase,
       turns: turns.map((t) => ({ speaker: t.speaker, timeSec: t.timeSec, text: t.text })),
-      note: {
-        problemRepresentation: summary.trim(),
-        differential: validDiffs,
-        tests: workup
-          .split(/[,\n]/)
-          .map((s) => s.trim())
-          .filter(Boolean),
-        uncertainty: uncertainty.trim(),
-      },
+      note: notePayload,
     });
+    // Also persist to backend DB & run live Claude pre-grading when backend session is active
+    void api
+      .submitStudentEncounter({
+        case_id: baseCase.id,
+        consent: {
+          version: "v1",
+          practice: consentPractice,
+          research: consentResearch,
+          licensing: consentLicensing,
+        },
+        turns: turns.map((t, index) => ({
+          index,
+          speaker: t.speaker === "STUDENT" ? "student" : "patient",
+          text: t.text,
+          start_s: t.timeSec,
+        })),
+        note: {
+          problem_representation: notePayload.problemRepresentation,
+          differential: notePayload.differential,
+          tests: notePayload.tests,
+          uncertainty: notePayload.uncertainty,
+        },
+        voice_session_id: voiceSessionId,
+      })
+      .catch(() => {});
     setSubmittedEncounterId(saved.id);
     setStage("submitted");
   };

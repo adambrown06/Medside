@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
     faculty_code: str = ""
+    session_secret: str = ""
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    rate_limit_per_min: int = 120
     scorer: str = "fake"
     scorer_model: str = "claude-haiku-5-5"
     voice: str = "fake"
@@ -21,3 +24,9 @@ class Settings(BaseSettings):
     content_dir: Path = ROOT / "content"
     allow_human_sessions: bool = False  # turn on only after consent/IRB is settled
     licensing_export_enabled: bool = False
+
+    def signing_secret(self) -> str:
+        return self.session_secret or f"dev-{self.faculty_code}"
+
+    def allowed_origins(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

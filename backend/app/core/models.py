@@ -52,6 +52,7 @@ class Case(Strict):
     history: History
     key: ReasoningKey
     rubric_ids: list[str] = Field(min_length=1)
+    chart: dict | None = None  # optional student-visible door sheet metadata (vitals, intake, meds)
 
     @model_validator(mode="after")
     def approved_needs_reviewer(self):
@@ -206,10 +207,28 @@ class ItemEdit(Strict):
     reason: str = Field(min_length=1)
 
 
+class TranscriptPin(Strict):
+    id: str
+    turn_index: int
+    time_sec: float
+    tag: str
+    note: str
+
+
+class NoteSectionComment(Strict):
+    section: str
+    tag: str
+    comment: str
+
+
 class ReviewDecision(Strict):
     action: Literal["release", "reject"]
     edits: list[ItemEdit] = []
     comment: str = ""
+    reviewed_by: str = ""
+    final_band: str = ""
+    transcript_pins: list[TranscriptPin] = []
+    note_feedback: list[NoteSectionComment] = []
     deidentified_confirmed: bool = False
     decided_at: datetime = Field(default_factory=now)
 
@@ -221,8 +240,11 @@ class Encounter(Strict):
     origin: Origin
     state: State = State.CREATED
     student_code_hash: str
+    student_id: str = ""
+    cohort: str = ""
     consent: Consent | None = None
     voice_session_id: str | None = None
+    audio_purged_at: datetime | None = None
     turns: list[Turn] = []
     note: Note | None = None
     ai_scorecard: Scorecard | None = None  # never modified after scoring

@@ -13,6 +13,7 @@ import {
   type PinTag,
   type TimestampPin,
 } from "@/data/encounterStore";
+import { api } from "@/lib/api";
 
 const PIN_TAGS: PinTag[] = ["Strength", "Missed Opportunity", "Empathy Cue", "Follow-Up"];
 const NOTE_TAGS = ["Clear Synthesis", "Needs Detail", "Strong Differential", "Expand Workup"];
@@ -35,6 +36,34 @@ export function FacultyVerifier() {
   const [selectedId, setSelectedId] = useState(encounter?.items[0]?.id ?? "");
   const [audioSec, setAudioSec] = useState(encounter?.items[0]?.timeSec ?? 0);
   const [playing, setPlaying] = useState(false);
+  const [audioSrc, setAudioSrc] = useState<string | null>(null);
+  const [audioPurged, setAudioPurged] = useState(false);
+
+  // Fetch recorded ElevenLabs audio from backend if available
+  useEffect(() => {
+    if (!encounterId) return;
+    let revokedUrl: string | null = null;
+    void api
+      .fetchAudioBlobUrl(encounterId)
+      .then((url) => {
+        if (url) {
+          revokedUrl = url;
+          setAudioSrc(url);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      if (revokedUrl) URL.revokeObjectURL(revokedUrl);
+    };
+  }, [encounterId]);
+
+  const handlePurgeAudio = () => {
+    if (!encounterId) return;
+    setPlaying(false);
+    setAudioSrc(null);
+    setAudioPurged(true);
+    void api.purgeAudio(encounterId).catch(() => {});
+  };
 
   const [decisions, setDecisions] = useState<
     Record<string, { action: "approved" | "overridden"; reason?: string }>
@@ -196,6 +225,22 @@ export function FacultyVerifier() {
       transcriptPins: pins,
       noteFeedback,
     });
+    void api
+      .releaseReview(encounter.id, {
+        action: "release",
+        comment: feedbackDraft.trim(),
+        reviewed_by: facultyId,
+        final_band: finalBand,
+        transcript_pins: pins.map((p) => ({
+          id: p.id,
+          turn_index: p.turnIndex,
+          time_sec: p.timeSec,
+          tag: p.tag,
+          note: p.note,
+        })),
+        note_feedback: Object.values(noteFeedback).filter(Boolean),
+      })
+      .catch(() => {});
     setReleased(true);
   };
 
@@ -629,6 +674,9 @@ export function FacultyVerifier() {
                 durationSec={timelineDurationSec}
                 currentSec={Math.min(audioSec, timelineDurationSec)}
                 playing={playing}
+                audioSrc={audioSrc}
+                purged={audioPurged}
+                onPurge={handlePurgeAudio}
                 onTogglePlay={() => setPlaying((p) => !p)}
                 onSeek={handleSeek}
               />

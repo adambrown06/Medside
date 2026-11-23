@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Route, Routes, useNavigate } from "react-router-do
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MedsideLogo } from "@/components/ui/MedsideLogo";
+import { api } from "@/lib/api";
 import { SplitPane } from "@/components/ui/split-pane";
 import { VoiceTrace, type VoiceState } from "@/components/ui/voice-trace";
 import { AudioPlayer, formatTime } from "@/components/ui/audio-player";
@@ -542,16 +543,30 @@ function FacultyLogin() {
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!facultyId.trim() || !facultyCode.trim()) {
       setError("Enter both your faculty name/ID and institutional access code.");
       return;
     }
     setError("");
-    sessionStorage.setItem("crs_faculty_id", facultyId.trim());
-    sessionStorage.setItem("crs_faculty_code", facultyCode.trim());
-    navigate("/faculty/queue");
+    try {
+      const auth = await api.loginFaculty(facultyId.trim(), facultyCode.trim());
+      sessionStorage.setItem("crs_faculty_token", auth.token);
+      sessionStorage.setItem("crs_faculty_id", auth.faculty_id);
+      sessionStorage.setItem("crs_faculty_code", facultyCode.trim());
+      navigate("/faculty/queue");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.startsWith("403:")) {
+        setError("Invalid institutional access code.");
+        return;
+      }
+      // Graceful fallback if backend is offline
+      sessionStorage.setItem("crs_faculty_id", facultyId.trim());
+      sessionStorage.setItem("crs_faculty_code", facultyCode.trim());
+      navigate("/faculty/queue");
+    }
   };
 
   return (

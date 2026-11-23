@@ -9,6 +9,7 @@ import {
   type FacultyCaseMetadata,
 } from "@/data/caseStore";
 import { PATIENT_VOICES } from "@/data/studentCases";
+import { api } from "@/lib/api";
 
 export function FacultyCases() {
   const [cases, setCases] = useState<FacultyCaseMetadata[]>(() => getAllFacultyCases());
@@ -116,6 +117,35 @@ export function FacultyCases() {
     };
 
     saveFacultyCase(newRecord);
+    void api
+      .createFacultyCase({
+        id: slug,
+        version: 1,
+        title: title.trim(),
+        status: "draft",
+        patient: {
+          name: patientName.trim(),
+          age: patientAge,
+          sex: patientSex.toLowerCase(),
+          opening_line: newRecord.caseData.patient.openingLine,
+          personality: newRecord.caseData.patient.demeanor,
+          voice_id: voiceId,
+        },
+        history: {
+          volunteered: [chiefComplaint.trim()],
+          on_request: newRecord.caseData.sampleReplies.map((r) => r.reply),
+          never_volunteer: [],
+          emotional_cues: [],
+        },
+        key: {
+          diagnosis: primaryDiagnosis.trim(),
+          expected_differential: [primaryDiagnosis.trim()],
+          red_flags: newRecord.redFlags,
+        },
+        rubric_ids: ["questioning", "reasoning", "communication"],
+        chart: newRecord.caseData.chart,
+      })
+      .catch(() => {});
     setCases(getAllFacultyCases());
     setJustPublished(title.trim());
     setShowCreate(false);
