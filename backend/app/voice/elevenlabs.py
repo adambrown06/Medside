@@ -100,7 +100,7 @@ def build_agent_payload(
             },
             "turn": {
                 "turn_timeout": 10.0,
-                "turn_eagerness": "patient",
+                "turn_eagerness": "normal",
             },
         },
         "platform_settings": {
