@@ -8,15 +8,21 @@ import {
   saveFacultyCase,
   type FacultyCaseMetadata,
 } from "@/data/caseStore";
-import { PATIENT_VOICES } from "@/data/studentCases";
+import { PATIENT_VOICES, type EncounterType } from "@/data/studentCases";
 import { api } from "@/lib/api";
 
 export function FacultyCases() {
   const [cases, setCases] = useState<FacultyCaseMetadata[]>(() => getAllFacultyCases());
   const [showCreate, setShowCreate] = useState(false);
 
+  // Script upload / AI auto-fill state
+  const [rawScript, setRawScript] = useState("");
+  const [parsingScript, setParsingScript] = useState(false);
+  const [parseNotice, setParseNotice] = useState("");
+
   // Authoring form state
   const [title, setTitle] = useState("");
+  const [encounterType, setEncounterType] = useState<EncounterType>("diagnostic");
   const [specialty, setSpecialty] = useState("Internal Medicine");
   const [setting, setSetting] = useState("Outpatient Clinic · Room 2");
   const [durationMin, setDurationMin] = useState(8);
@@ -34,6 +40,51 @@ export function FacultyCases() {
   const [redFlagsText, setRedFlagsText] = useState("");
   const [formError, setFormError] = useState("");
   const [justPublished, setJustPublished] = useState("");
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    setRawScript(text);
+    setParseNotice(`Loaded "${file.name}". Click Auto-Fill Fields to populate the form.`);
+  };
+
+  const handleAutoFillFromScript = async () => {
+    if (!rawScript.trim()) return;
+    setParsingScript(true);
+    setParseNotice("");
+    try {
+      const parsed = await api.parseCaseScript(rawScript);
+      if (parsed.title) setTitle(parsed.title);
+      if (parsed.encounter_type === "difficult_news" || parsed.encounter_type === "diagnostic") {
+        setEncounterType(parsed.encounter_type);
+      }
+      if (parsed.specialty) setSpecialty(parsed.specialty);
+      if (parsed.setting) setSetting(parsed.setting);
+      if (parsed.duration_min) setDurationMin(parsed.duration_min);
+      if (parsed.patient_name) setPatientName(parsed.patient_name);
+      if (parsed.patient_age) setPatientAge(parsed.patient_age);
+      if (parsed.patient_sex === "Male" || parsed.patient_sex === "Female") {
+        setPatientSex(parsed.patient_sex);
+      }
+      if (parsed.chief_complaint) setChiefComplaint(parsed.chief_complaint);
+      if (parsed.opening_line) setOpeningLine(parsed.opening_line);
+      if (parsed.intake_note) setIntakeNote(parsed.intake_note);
+      if (parsed.medications) setMedicationsText(parsed.medications);
+      if (parsed.allergies) setAllergiesText(parsed.allergies);
+      if (parsed.pre_visit_result) setPreVisitResult(parsed.pre_visit_result);
+      if (parsed.primary_diagnosis) setPrimaryDiagnosis(parsed.primary_diagnosis);
+      if (parsed.red_flags) setRedFlagsText(parsed.red_flags);
+      setParseNotice("Fields populated from script. Review and adjust before publishing.");
+    } catch {
+      const firstLine = rawScript.trim().split("\n")[0].slice(0, 72);
+      setTitle(firstLine || "Uploaded Clinical Case");
+      setChiefComplaint(rawScript.trim().slice(0, 160));
+      setParseNotice("Populated locally from script text. Review and refine fields below.");
+    } finally {
+      setParsingScript(false);
+    }
+  };
 
   const handlePublish = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,6 +110,7 @@ export function FacultyCases() {
       caseData: {
         id: slug,
         title: title.trim(),
+        encounterType,
         setting: setting.trim(),
         specialty: specialty.trim(),
         durationMin,
@@ -142,7 +194,10 @@ export function FacultyCases() {
           expected_differential: [primaryDiagnosis.trim()],
           red_flags: newRecord.redFlags,
         },
-        rubric_ids: ["questioning", "reasoning", "communication"],
+        rubric_ids:
+          encounterType === "difficult_news"
+            ? ["difficult_news", "reasoning"]
+            : ["questioning", "reasoning", "communication"],
         chart: newRecord.caseData.chart,
       })
       .catch(() => {});
@@ -230,6 +285,49 @@ export function FacultyCases() {
               </span>
             </div>
 
+            {/* Script Upload & AI Auto-Fill */}
+            <div className="border border-rule bg-paper p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="type-label text-accent">Import Case Script (AI Auto-Fill)</p>
+                  <p className="text-xs text-ink-muted mt-0.5">
+                    Upload a .txt/.md case script or paste notes below to populate Door Sheet,
+                    Voice Agent, and isolated Scorer Key fields automatically.
+                  </p>
+                </div>
+                <label className="cursor-pointer border border-rule-strong bg-paper-elevated px-3 py-1.5 font-stamp text-[11px] uppercase tracking-wider text-ink hover:border-ink transition-colors">
+                  Upload Script (.txt / .md)
+                  <input
+                    type="file"
+                    accept=".txt,.md,text/plain,text/markdown"
+                    onChange={handleFileUpload}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+              <textarea
+                rows={3}
+                value={rawScript}
+                onChange={(e) => setRawScript(e.target.value)}
+                placeholder="Paste a standardized patient script, clinical vignette, or OSCE blueprint here…"
+                className="w-full border border-rule bg-paper-elevated px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="font-stamp text-[11px] text-ink-muted">
+                  {parseNotice || "AI extracts fields for your review before publishing."}
+                </span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={!rawScript.trim() || parsingScript}
+                  onClick={() => void handleAutoFillFromScript()}
+                >
+                  {parsingScript ? "Extracting Fields…" : "Auto-Fill Fields from Script"}
+                </Button>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <label className="space-y-1 sm:col-span-2">
                 <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
@@ -242,6 +340,20 @@ export function FacultyCases() {
                   placeholder="e.g. Right lower quadrant abdominal pain"
                   className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                 />
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Encounter Rubric Type
+                </span>
+                <select
+                  value={encounterType}
+                  onChange={(e) => setEncounterType(e.target.value as EncounterType)}
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                >
+                  <option value="diagnostic">Diagnostic Workup (HPI + Note)</option>
+                  <option value="difficult_news">Delivering Difficult News (SPIKES / NURSE)</option>
+                </select>
               </label>
 
               <label className="space-y-1">

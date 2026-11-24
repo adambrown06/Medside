@@ -246,15 +246,16 @@ function LandingPage() {
   return (
     <div className="min-h-screen bg-paper text-ink">
       {/* Masthead */}
-      <header className="border-b border-rule bg-paper-elevated sticky top-0 z-20">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-          <MedsideLogo subtitle="Formative OSCE Assessment" />
+      <header className="border-b border-rule bg-paper/95 backdrop-blur-[2px] sticky top-0 z-20">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4 sm:px-10">
+          <MedsideLogo subtitle="Bedside Clinical Simulation" />
 
-          <nav aria-label="Portal sign in" className="flex items-center gap-3">
-            <Link to="/student">
-              <Button variant="secondary" size="sm">
-                Student Sign In
-              </Button>
+          <nav aria-label="Portal sign in" className="flex items-center gap-5">
+            <Link
+              to="/student"
+              className="link-rule font-stamp text-xs uppercase tracking-[0.08em] text-ink-muted hover:text-ink"
+            >
+              Student Portal
             </Link>
             <Link to="/faculty">
               <Button variant="primary" size="sm">
@@ -265,20 +266,20 @@ function LandingPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8 space-y-16">
+      <main className="mx-auto max-w-6xl px-6 py-16 sm:px-10 sm:py-24 space-y-24">
         {/* Module 1 — Hero + Portal Entry + 3-Step Workflow Ledger */}
-        <section className="reveal reveal-1 grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
-          <div className="lg:col-span-7 space-y-5">
+        <section className="reveal reveal-1 grid grid-cols-1 gap-14 lg:grid-cols-12 items-start">
+          <div className="lg:col-span-7 space-y-6">
             <p className="type-label text-accent">Medical &amp; Health Professions Education</p>
             <h1 className="type-display">
               Clinical reasoning, practiced at the bedside.
             </h1>
-            <p className="max-w-xl text-base leading-relaxed text-ink-muted">
+            <p className="max-w-lg text-base leading-[1.75] text-ink-muted">
               Voice patient simulation with evidence-checked, faculty-controlled feedback. Students
               practice real-time interviews and diagnostic reasoning while faculty maintain full
               control over cases and rubrics.
             </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-4 pt-3">
               <Link to="/student">
                 <Button variant="primary" size="lg">
                   Enter Student Portal

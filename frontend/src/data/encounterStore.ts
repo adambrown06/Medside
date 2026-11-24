@@ -25,6 +25,9 @@ export interface ReleasedReview {
   reviewedBy: string;
   reviewedAt: string;
   finalBand: string;
+  gradeLabel: string;
+  earnedPoints: number;
+  possiblePoints: number;
   overallFeedback: string;
   decisions: Record<string, { action: "approved" | "overridden"; reason?: string }>;
   transcriptPins: TimestampPin[];
@@ -116,61 +119,145 @@ export function submitStudentEncounter(params: {
     transcript.length > 0 ? Math.max(...transcript.map((t) => t.endSec)) : 60;
 
   const studentTurns = transcript.filter((t) => t.speaker === "STUDENT");
-  const firstStudent = studentTurns[0];
-  const empathyTurn = studentTurns.find((t) =>
-    /sorry|worried|scary|frighten|understand|hard|difficult|concern/i.test(t.text),
-  );
-  const historyTurn = studentTurns.find((t) =>
-    /when|start|how long|worse|better|pain|symptom|fever|travel|smoke|family/i.test(t.text),
-  );
+  const isDifficultNews =
+    caseData.encounterType === "difficult_news" ||
+    /difficult news|bad news|biopsy|prognosis/i.test(caseData.title);
 
-  const items: FacultyRubricItem[] = [
-    {
-      id: "c-open",
-      domain: "Communication",
-      criterion: "Opens with a clear, open-ended prompt",
-      aiStatus: firstStudent ? "met" : "not_found",
-      quote: firstStudent?.text,
-      turnIndex: firstStudent?.index,
-      timeSec: firstStudent?.startSec ?? 0,
-      rationale: firstStudent
-        ? "Verified verbatim opening student question in transcript."
-        : "No opening student turn captured.",
-    },
-    {
-      id: "q-history",
-      domain: "History taking",
-      criterion: "Explores symptom timeline, triggers, or key clinical context",
-      aiStatus: historyTurn ? "met" : "not_found",
-      quote: historyTurn?.text,
-      turnIndex: historyTurn?.index,
-      timeSec: historyTurn?.startSec ?? 0,
-      rationale: historyTurn
-        ? "Verified verbatim history-gathering question in transcript."
-        : "No targeted symptom-characterization question detected.",
-    },
-    {
-      id: "c-empathy",
-      domain: "Empathy · NURSE",
-      criterion: "Acknowledges patient worries or emotional cues",
-      aiStatus: empathyTurn ? "met" : "flagged",
-      quote: empathyTurn?.text,
-      turnIndex: empathyTurn?.index,
-      timeSec: empathyTurn?.startSec ?? (studentTurns[studentTurns.length - 1]?.startSec ?? 0),
-      rationale: empathyTurn
-        ? "Verified verbatim empathetic phrasing in student turn."
-        : "No explicit empathy phrasing detected; flagged for faculty review.",
-    },
-    {
-      id: "r-differential",
-      domain: "Clinical reasoning · Note",
-      criterion: "Synthesizes problem representation and prioritized differential",
-      aiStatus: note.differential.length > 0 && note.problemRepresentation.trim() ? "met" : "partial",
-      quote: note.differential[0] || note.problemRepresentation,
-      noteField: "differential",
-      rationale: "Verified verbatim from the student’s post-encounter differential note.",
-    },
-  ];
+  let items: FacultyRubricItem[];
+  if (isDifficultNews) {
+    const perceptionTurn = studentTurns.find((t) =>
+      /expect|understand|told|hoping|know so far|what have you heard/i.test(t.text),
+    );
+    const warningTurn = studentTurns.find((t) =>
+      /wish i had better|difficult news|not the news|serious|ready/i.test(t.text),
+    );
+    const clarityTurn = studentTurns.find((t) =>
+      /cancer|adenocarcinoma|malignan|biopsy showed|results show/i.test(t.text),
+    );
+    const empathyTurn = studentTurns.find((t) =>
+      /sorry|hard to hear|understand|frighten|overwhelm|take a moment|pause|worried/i.test(t.text),
+    );
+    const supportTurn = studentTurns.find((t) =>
+      /support|daughter|family|someone with you|next step|together/i.test(t.text),
+    );
+    items = [
+      {
+        id: "dn-perception",
+        domain: "SPIKES · Perception",
+        criterion: "Assesses patient understanding and expectations before sharing results",
+        aiStatus: perceptionTurn ? "met" : "not_found",
+        quote: perceptionTurn?.text,
+        turnIndex: perceptionTurn?.index,
+        timeSec: perceptionTurn?.startSec ?? 0,
+        rationale: perceptionTurn
+          ? "Verified verbatim perception check prior to delivering results."
+          : "No perception check detected before sharing results.",
+      },
+      {
+        id: "dn-warning",
+        domain: "SPIKES · Warning Shot",
+        criterion: "Provides a brief warning shot or checks readiness before stating the diagnosis",
+        aiStatus: warningTurn ? "met" : "not_found",
+        quote: warningTurn?.text,
+        turnIndex: warningTurn?.index,
+        timeSec: warningTurn?.startSec ?? 0,
+        rationale: warningTurn
+          ? "Verified verbatim warning shot preparing the patient."
+          : "No explicit warning shot detected.",
+      },
+      {
+        id: "dn-clarity",
+        domain: "SPIKES · Knowledge",
+        criterion: "Communicates the result clearly in plain, jargon-free language",
+        aiStatus: clarityTurn ? "met" : "not_found",
+        quote: clarityTurn?.text,
+        turnIndex: clarityTurn?.index,
+        timeSec: clarityTurn?.startSec ?? 0,
+        rationale: clarityTurn
+          ? "Verified clear plain-language delivery of the biopsy finding."
+          : "No clear statement of the result detected in transcript.",
+      },
+      {
+        id: "dn-empathy",
+        domain: "NURSE · Empathy",
+        criterion: "Pauses and validates emotional response before transitioning to logistics",
+        aiStatus: empathyTurn ? "met" : "flagged",
+        quote: empathyTurn?.text,
+        turnIndex: empathyTurn?.index,
+        timeSec: empathyTurn?.startSec ?? (studentTurns[studentTurns.length - 1]?.startSec ?? 0),
+        rationale: empathyTurn
+          ? "Verified verbatim emotional validation in student turn."
+          : "Emotional pacing flagged for attending physician judgment.",
+      },
+      {
+        id: "dn-support",
+        domain: "SPIKES · Strategy & Support",
+        criterion: "Explores patient support systems and outlines immediate next steps",
+        aiStatus: supportTurn ? "met" : "not_found",
+        quote: supportTurn?.text,
+        turnIndex: supportTurn?.index,
+        timeSec: supportTurn?.startSec ?? 0,
+        rationale: supportTurn
+          ? "Verified verbatim exploration of support and next steps."
+          : "Support network or collaborative next step not detected.",
+      },
+    ];
+  } else {
+    const firstStudent = studentTurns[0];
+    const empathyTurn = studentTurns.find((t) =>
+      /sorry|worried|scary|frighten|understand|hard|difficult|concern/i.test(t.text),
+    );
+    const historyTurn = studentTurns.find((t) =>
+      /when|start|how long|worse|better|pain|symptom|fever|travel|smoke|family/i.test(t.text),
+    );
+    items = [
+      {
+        id: "c-open",
+        domain: "Communication",
+        criterion: "Opens with a clear, open-ended prompt",
+        aiStatus: firstStudent ? "met" : "not_found",
+        quote: firstStudent?.text,
+        turnIndex: firstStudent?.index,
+        timeSec: firstStudent?.startSec ?? 0,
+        rationale: firstStudent
+          ? "Verified verbatim opening student question in transcript."
+          : "No opening student turn captured.",
+      },
+      {
+        id: "q-history",
+        domain: "History taking",
+        criterion: "Explores symptom timeline, triggers, or key clinical context",
+        aiStatus: historyTurn ? "met" : "not_found",
+        quote: historyTurn?.text,
+        turnIndex: historyTurn?.index,
+        timeSec: historyTurn?.startSec ?? 0,
+        rationale: historyTurn
+          ? "Verified verbatim history-gathering question in transcript."
+          : "No targeted symptom-characterization question detected.",
+      },
+      {
+        id: "c-empathy",
+        domain: "Empathy · NURSE",
+        criterion: "Acknowledges patient worries or emotional cues",
+        aiStatus: empathyTurn ? "met" : "flagged",
+        quote: empathyTurn?.text,
+        turnIndex: empathyTurn?.index,
+        timeSec: empathyTurn?.startSec ?? (studentTurns[studentTurns.length - 1]?.startSec ?? 0),
+        rationale: empathyTurn
+          ? "Verified verbatim empathetic phrasing in student turn."
+          : "No explicit empathy phrasing detected; flagged for faculty review.",
+      },
+      {
+        id: "r-differential",
+        domain: "Clinical reasoning · Note",
+        criterion: "Synthesizes problem representation and prioritized differential",
+        aiStatus: note.differential.length > 0 && note.problemRepresentation.trim() ? "met" : "partial",
+        quote: note.differential[0] || note.problemRepresentation,
+        noteField: "differential",
+        rationale: "Verified verbatim from the student’s post-encounter differential note.",
+      },
+    ];
+  }
 
   const metCount = items.filter((i) => i.aiStatus === "met").length;
   const suggestedBand =

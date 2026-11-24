@@ -54,6 +54,14 @@ export function StudentFeedback() {
   }
 
   const { review } = encounter;
+  const earned =
+    review.earnedPoints ??
+    encounter.items.filter(
+      (i) => i.aiStatus === "met" || review.decisions[i.id]?.action === "approved",
+    ).length;
+  const possible = review.possiblePoints ?? encounter.items.length;
+  const pct = possible > 0 ? Math.round((earned / possible) * 100) : 0;
+  const gradeDisplay = review.gradeLabel || "Pass · Proficient";
   const noteKeys: NoteSectionKey[] = [
     "problemRepresentation",
     "differential",
@@ -78,18 +86,33 @@ export function StudentFeedback() {
       </header>
 
       <main className="mx-auto max-w-5xl px-5 py-10 sm:px-8 space-y-10">
-        {/* Reviewer Attribution & Overall Band */}
-        <section className="reveal reveal-1 border border-rule bg-paper-elevated p-6 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-rule pb-4">
-            <div className="space-y-1">
-              <p className="type-label text-accent">Faculty-Verified Formative Summary</p>
-              <h1 className="type-heading">{review.finalBand}</h1>
-              <p className="font-stamp text-xs text-ink-muted">
+        {/* Reviewer Attribution, Formative Grade & Overall Band */}
+        <section className="reveal reveal-1 border border-rule bg-paper-elevated p-6 sm:p-8 space-y-6">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-12 items-start border-b border-rule pb-6">
+            <div className="md:col-span-8 space-y-1.5">
+              <p className="type-label text-accent">Faculty-Verified Formative Assessment</p>
+              <h1 className="type-display">{gradeDisplay}</h1>
+              <p className="text-sm text-ink-muted">{review.finalBand}</p>
+              <p className="font-stamp text-xs text-ink-muted pt-1">
                 REVIEWED BY <strong className="text-ink">{review.reviewedBy}</strong> ·{" "}
-                {review.reviewedAt} · UNGRADED FORMATIVE PRACTICE
+                {review.reviewedAt} · {encounter.studentId}
               </p>
             </div>
-            <Badge variant="accent">{encounter.studentId}</Badge>
+
+            <div className="md:col-span-4 border-t border-rule pt-4 md:border-t-0 md:border-l md:pl-6 md:pt-0 space-y-2">
+              <p className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                RUBRIC SCORE
+              </p>
+              <div className="flex items-baseline gap-2.5">
+                <span className="font-display text-4xl font-semibold text-ink">{pct}%</span>
+                <span className="font-stamp text-xs text-ink-muted">
+                  ({earned} / {possible} criteria met)
+                </span>
+              </div>
+              <div className="h-1.5 w-full bg-paper-recessed overflow-hidden">
+                <div className="h-full bg-accent transition-all" style={{ width: `${pct}%` }} />
+              </div>
+            </div>
           </div>
 
           <div className="space-y-1.5">

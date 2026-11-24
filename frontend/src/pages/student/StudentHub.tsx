@@ -18,11 +18,28 @@ export function StudentHub() {
   const [codeError, setCodeError] = useState("");
 
   const [specialty, setSpecialty] = useState(CUSTOMIZER_OPTIONS.specialties[0]);
+  const [setting, setSetting] = useState(CUSTOMIZER_OPTIONS.settings[0]);
   const [complaintId, setComplaintId] = useState(CUSTOMIZER_OPTIONS.complaints[0].id);
   const [demeanor, setDemeanor] = useState(CUSTOMIZER_OPTIONS.demeanors[0]);
+  const [complexity, setComplexity] = useState(CUSTOMIZER_OPTIONS.complexity[0]);
   const [focus, setFocus] = useState(CUSTOMIZER_OPTIONS.rubricFocus[0]);
   const [customChartNote, setCustomChartNote] = useState("");
   const [customPreVisitResult, setCustomPreVisitResult] = useState("");
+
+  const handleRandomize = () => {
+    const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)];
+    const pickedComplaint = pick(CUSTOMIZER_OPTIONS.complaints);
+    setComplaintId(pickedComplaint.id);
+    setSpecialty(pick(CUSTOMIZER_OPTIONS.specialties));
+    setSetting(pick(CUSTOMIZER_OPTIONS.settings));
+    setDemeanor(pick(CUSTOMIZER_OPTIONS.demeanors));
+    setComplexity(pick(CUSTOMIZER_OPTIONS.complexity));
+    setFocus(
+      pickedComplaint.type === "difficult_news"
+        ? "SPIKES & NURSE Difficult News"
+        : pick(CUSTOMIZER_OPTIONS.rubricFocus),
+    );
+  };
 
   const handleJoinByCode = (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,7 +60,9 @@ export function StudentHub() {
       state: {
         customConfig: {
           specialty,
+          setting,
           demeanor,
+          complexity,
           focus,
           intakeNote: customChartNote.trim() || undefined,
           preVisitResult: customPreVisitResult.trim() || undefined,
@@ -235,21 +254,38 @@ export function StudentHub() {
 
         {/* Module 3 — Structured Custom Practice Builder */}
         <section className="reveal reveal-4 space-y-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="type-label text-ink-muted">03 / Self-Directed Practice</p>
-              <h2 className="type-heading mt-1">Configure a custom station</h2>
+              <h2 className="type-heading mt-1">Configure or randomize a station</h2>
             </div>
-            <span className="font-stamp text-xs text-ink-muted">
-              TAILORED DEMEANOR &amp; RUBRIC FOCUS
-            </span>
+            <Button type="button" variant="secondary" size="sm" onClick={handleRandomize}>
+              Randomize Station
+            </Button>
           </div>
 
           <form
             onSubmit={handleLaunchCustom}
-            className="border border-rule bg-paper-elevated p-6 space-y-6"
+            className="border border-rule bg-paper-elevated p-6 sm:p-8 space-y-6"
           >
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="space-y-1.5">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Clinical Presentation
+                </span>
+                <select
+                  value={complaintId}
+                  onChange={(e) => setComplaintId(e.target.value)}
+                  className="w-full border border-rule-strong bg-paper px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
+                >
+                  {CUSTOMIZER_OPTIONS.complaints.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
               <label className="space-y-1.5">
                 <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
                   Specialty
@@ -257,7 +293,7 @@ export function StudentHub() {
                 <select
                   value={specialty}
                   onChange={(e) => setSpecialty(e.target.value)}
-                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                  className="w-full border border-rule-strong bg-paper px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
                 >
                   {CUSTOMIZER_OPTIONS.specialties.map((opt) => (
                     <option key={opt} value={opt}>
@@ -269,16 +305,16 @@ export function StudentHub() {
 
               <label className="space-y-1.5">
                 <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
-                  Clinical Presentation
+                  Clinical Setting
                 </span>
                 <select
-                  value={complaintId}
-                  onChange={(e) => setComplaintId(e.target.value)}
-                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                  value={setting}
+                  onChange={(e) => setSetting(e.target.value)}
+                  className="w-full border border-rule-strong bg-paper px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
                 >
-                  {CUSTOMIZER_OPTIONS.complaints.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.label}
+                  {CUSTOMIZER_OPTIONS.settings.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
                     </option>
                   ))}
                 </select>
@@ -291,9 +327,26 @@ export function StudentHub() {
                 <select
                   value={demeanor}
                   onChange={(e) => setDemeanor(e.target.value)}
-                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                  className="w-full border border-rule-strong bg-paper px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
                 >
                   {CUSTOMIZER_OPTIONS.demeanors.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Training Level
+                </span>
+                <select
+                  value={complexity}
+                  onChange={(e) => setComplexity(e.target.value)}
+                  className="w-full border border-rule-strong bg-paper px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
+                >
+                  {CUSTOMIZER_OPTIONS.complexity.map((opt) => (
                     <option key={opt} value={opt}>
                       {opt}
                     </option>
@@ -308,7 +361,7 @@ export function StudentHub() {
                 <select
                   value={focus}
                   onChange={(e) => setFocus(e.target.value)}
-                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                  className="w-full border border-rule-strong bg-paper px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
                 >
                   {CUSTOMIZER_OPTIONS.rubricFocus.map((opt) => (
                     <option key={opt} value={opt}>

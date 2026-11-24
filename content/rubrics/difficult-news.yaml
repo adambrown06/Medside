@@ -1,0 +1,33 @@
+# UNREVIEWED DRAFT. A clinician must approve and set taught_in before scoring counts.
+id: difficult_news
+version: 1
+title: Delivering Difficult News (SPIKES & NURSE)
+framework: SPIKES / NURSE
+status: draft
+items:
+  - id: dn-perception
+    domain: SPIKES · Perception
+    criterion: Asks what the patient already understands or has been expecting before sharing the news.
+    student_text: Assess the patient's understanding and expectations before sharing results.
+    source: transcript
+  - id: dn-warning
+    domain: SPIKES · Invitation & Warning
+    criterion: Gives a brief warning shot or checks readiness before stating the serious diagnosis.
+    student_text: Check readiness and provide a clear warning shot before delivering difficult news.
+    source: transcript
+  - id: dn-clarity
+    domain: SPIKES · Knowledge
+    criterion: Delivers the diagnosis in plain, compassionate, jargon-free language.
+    student_text: Communicate results clearly in plain language without medical jargon.
+    source: transcript
+  - id: dn-empathy
+    domain: NURSE · Empathy
+    criterion: Pauses to name, acknowledge, or validate the patient's emotional response before moving to logistics.
+    student_text: Pause and acknowledge the patient's emotional reaction before discussing next steps.
+    source: transcript
+    low_confidence: true
+  - id: dn-support
+    domain: SPIKES · Strategy & Support
+    criterion: Explores who supports the patient and outlines a clear, collaborative next step.
+    student_text: Explore patient support systems and collaborate on immediate next steps.
+    source: transcript

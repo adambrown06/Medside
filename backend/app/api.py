@@ -76,6 +76,29 @@ class StudentSubmitRequest(Strict):
     voice_session_id: str | None = None
 
 
+class ParseScriptRequest(Strict):
+    script: str
+
+
+class ParsedCaseDraft(Strict):
+    title: str = "Clinical encounter"
+    encounter_type: str = "diagnostic"
+    specialty: str = "Internal Medicine"
+    setting: str = "Outpatient Clinic"
+    duration_min: int = 8
+    patient_name: str = "Alex Rivera"
+    patient_age: int = 50
+    patient_sex: str = "Female"
+    chief_complaint: str = ""
+    opening_line: str = ""
+    intake_note: str = ""
+    medications: str = ""
+    allergies: str = "NKDA"
+    pre_visit_result: str = ""
+    primary_diagnosis: str = ""
+    red_flags: str = ""
+
+
 def build_scorer(settings: Settings) -> Scorer:
     if settings.scorer == "claude":
         from app.scoring.claude import ClaudeScorer
@@ -353,6 +376,46 @@ def create_app(
             }
             for c in library.cases.values()
         ]
+
+    @app.post("/faculty/cases/parse-script", dependencies=[Faculty])
+    def parse_case_script(body: ParseScriptRequest):
+        """Extract structured Door Sheet, Voice Persona, and isolated Scorer Key from a script."""
+        text = body.script.strip()
+        if not text:
+            raise AppError("script text is empty")
+        try:
+            import os
+
+            if os.getenv("ANTHROPIC_API_KEY"):
+                import anthropic
+
+                client = anthropic.Anthropic()
+                resp = client.messages.parse(
+                    model=settings.scorer_model,
+                    max_tokens=2048,
+                    system=(
+                        "Extract structured OSCE case fields from the provided faculty script. "
+                        "Set encounter_type to 'difficult_news' if delivering bad news/biopsy/"
+                        "prognosis, otherwise 'diagnostic'. Keep patient_sex 'Male' or 'Female'. "
+                        "Put comma-separated lists in medications and red_flags."
+                    ),
+                    output_format=ParsedCaseDraft,
+                    messages=[{"role": "user", "content": text}],
+                )
+                if resp.parsed_output is not None:
+                    return resp.parsed_output.model_dump()
+        except Exception:
+            pass
+
+        # Deterministic offline fallback parser
+        first_line = text.splitlines()[0][:80].strip("# ").strip()
+        is_dn = any(k in text.lower() for k in ("bad news", "difficult news", "biopsy", "cancer"))
+        return ParsedCaseDraft(
+            title=first_line or "Uploaded Clinical Case",
+            encounter_type="difficult_news" if is_dn else "diagnostic",
+            chief_complaint=text[:180],
+            intake_note="Parsed from uploaded script — review before publishing.",
+        ).model_dump()
 
     @app.post("/faculty/cases", status_code=201)
     def create_case(body: Case, actor: FacultyActor):

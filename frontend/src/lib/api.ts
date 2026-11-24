@@ -103,6 +103,30 @@ export const api = {
     }),
 
   // --- Faculty ---
+  parseCaseScript: (script: string) =>
+    request<{
+      title: string;
+      encounter_type: "diagnostic" | "difficult_news";
+      specialty: string;
+      setting: string;
+      duration_min: number;
+      patient_name: string;
+      patient_age: number;
+      patient_sex: string;
+      chief_complaint: string;
+      opening_line: string;
+      intake_note: string;
+      medications: string;
+      allergies: string;
+      pre_visit_result: string;
+      primary_diagnosis: string;
+      red_flags: string;
+    }>("/faculty/cases/parse-script", {
+      method: "POST",
+      headers: authHeader("faculty"),
+      body: JSON.stringify({ script }),
+    }),
+
   createFacultyCase: (casePayload: Record<string, unknown>) =>
     request<{ id: string; title: string; created_by: string }>("/faculty/cases", {
       method: "POST",

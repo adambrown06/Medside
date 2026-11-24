@@ -33,4 +33,4 @@ key:
     - Unintentional weight loss
     - Persistent cough with suspicious mass
     - Emotional distress requiring SPIKES / NURSE response
-rubric_ids: [questioning, reasoning, communication]
+rubric_ids: [difficult_news, reasoning]

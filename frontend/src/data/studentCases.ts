@@ -5,9 +5,12 @@ export const PATIENT_VOICES = [
   { id: "Xb7hH8MSUJpSbSDYk0k2", label: "Alice — Adult Female (Direct)" },
 ] as const;
 
+export type EncounterType = "diagnostic" | "difficult_news";
+
 export interface DoorSheetCase {
   id: string;
   title: string;
+  encounterType?: EncounterType;
   setting: string;
   specialty: string;
   durationMin: number;
@@ -42,6 +45,7 @@ export const CORE_CASES: DoorSheetCase[] = [
   {
     id: "chest-pain-58m",
     title: "Chest discomfort",
+    encounterType: "diagnostic",
     setting: "Outpatient Primary Care · Room 4",
     specialty: "Internal Medicine",
     durationMin: 8,
@@ -94,6 +98,7 @@ export const CORE_CASES: DoorSheetCase[] = [
   {
     id: "difficult-news-64f",
     title: "Delivering difficult news",
+    encounterType: "difficult_news",
     setting: "Pulmonary Clinic · Consultation Room B",
     specialty: "Internal Medicine / Oncology",
     durationMin: 10,
@@ -146,6 +151,7 @@ export const CORE_CASES: DoorSheetCase[] = [
   {
     id: "shortness-of-breath-42f",
     title: "Acute shortness of breath",
+    encounterType: "diagnostic",
     setting: "Urgent Care Evaluation Bay 2",
     specialty: "Emergency Medicine",
     durationMin: 8,
@@ -198,23 +204,50 @@ export const CORE_CASES: DoorSheetCase[] = [
 ];
 
 export const CUSTOMIZER_OPTIONS = {
-  specialties: ["Internal Medicine", "Emergency Medicine", "Family Medicine", "Oncology"],
+  encounterTypes: [
+    { id: "diagnostic" as EncounterType, label: "Diagnostic Workup (HPI + Note)" },
+    { id: "difficult_news" as EncounterType, label: "Delivering Difficult News (SPIKES)" },
+  ],
+  specialties: [
+    "Internal Medicine",
+    "Emergency Medicine",
+    "Family Medicine",
+    "Cardiology",
+    "Pulmonology",
+    "Oncology",
+    "Surgery",
+  ],
+  settings: [
+    "Outpatient Primary Care",
+    "Emergency Evaluation Bay",
+    "Inpatient Ward",
+    "Specialty Consultation Clinic",
+    "Telehealth Video Visit",
+  ],
   complaints: [
-    { id: "chest-pain-58m", label: "Exertional chest discomfort" },
-    { id: "difficult-news-64f", label: "Delivering biopsy results" },
-    { id: "shortness-of-breath-42f", label: "Acute pleuritic dyspnea" },
+    { id: "chest-pain-58m", label: "Exertional chest discomfort", type: "diagnostic" as EncounterType },
+    { id: "difficult-news-64f", label: "Delivering lung biopsy results", type: "difficult_news" as EncounterType },
+    { id: "shortness-of-breath-42f", label: "Acute pleuritic shortness of breath", type: "diagnostic" as EncounterType },
   ],
   demeanors: [
     "Quietly worried & minimizing",
     "Guarded & brief",
     "Anxious & talkative",
     "Composed & direct",
+    "Frustrated by prior wait times",
+    "Stoic, downplays pain",
+  ],
+  complexity: [
+    "Foundational (MS1–MS2)",
+    "Intermediate Clerkship (MS3)",
+    "Advanced / High-Stakes (MS4–Intern)",
   ],
   rubricFocus: [
     "Full OSCE (History + Empathy + Note)",
+    "SPIKES & NURSE Difficult News",
     "Focused History Taking",
-    "NURSE Empathy & Cues",
-    "Differential & Workup Note",
+    "NURSE Empathy & Emotional Cues",
+    "Differential & Workup Reasoning",
   ],
 };
 

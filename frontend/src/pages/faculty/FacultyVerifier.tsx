@@ -72,6 +72,7 @@ export function FacultyVerifier() {
   const [finalBand, setFinalBand] = useState(
     encounter?.review?.finalBand ?? encounter?.aiDraft.suggestedBand ?? "Proficient — Targeted Follow-Up",
   );
+  const [gradeLabel, setGradeLabel] = useState(encounter?.review?.gradeLabel ?? "Pass · Proficient");
   const [feedbackDraft, setFeedbackDraft] = useState(
     encounter?.review?.overallFeedback ?? encounter?.aiDraft.overallFeedback ?? "",
   );
@@ -216,10 +217,23 @@ export function FacultyVerifier() {
 
   const handleRelease = () => {
     if (unresolvedFlags > 0 || released) return;
+    const earnedPoints = items.reduce((sum, item) => {
+      const dec = decisions[item.id];
+      if (dec?.action === "overridden") {
+        return sum + (item.aiStatus === "met" ? 0 : 1);
+      }
+      if (item.aiStatus === "met" || dec?.action === "approved") return sum + 1;
+      if (item.aiStatus === "partial") return sum + 0.5;
+      return sum;
+    }, 0);
+
     releaseEncounterReview(encounter.id, {
       reviewedBy: facultyId,
       reviewedAt: "Just now",
       finalBand,
+      gradeLabel,
+      earnedPoints,
+      possiblePoints: items.length,
       overallFeedback: feedbackDraft.trim(),
       decisions,
       transcriptPins: pins,
@@ -303,17 +317,29 @@ export function FacultyVerifier() {
             <dd className="text-sm font-medium text-ink mt-1">{encounter.aiDraft.suggestedBand}</dd>
             <p className="text-[11px] font-stamp text-highlight mt-0.5">AI DRAFT · AWAITING REVIEW</p>
           </div>
-          <div className="p-4">
+          <div className="p-4 space-y-1.5">
             <dt className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
-              FACULTY FINAL BAND
+              FACULTY FINAL GRADE &amp; BAND
             </dt>
-            <dd className="mt-1">
+            <dd className="space-y-1.5">
+              <select
+                value={gradeLabel}
+                disabled={released}
+                onChange={(e) => setGradeLabel(e.target.value)}
+                aria-label="Faculty formative grade"
+                className="w-full border border-rule-strong bg-paper px-2 py-1 text-xs font-stamp text-ink focus:border-accent focus:outline-none disabled:opacity-60"
+              >
+                <option value="Honors · Distinction">Honors · Distinction</option>
+                <option value="Pass · Proficient">Pass · Proficient</option>
+                <option value="Borderline · Developing">Borderline · Developing</option>
+                <option value="Needs Remediation">Needs Remediation</option>
+              </select>
               <select
                 value={finalBand}
                 disabled={released}
                 onChange={(e) => setFinalBand(e.target.value)}
                 aria-label="Faculty final formative band"
-                className="w-full border border-rule-strong bg-paper px-2 py-1 text-xs font-stamp text-ink focus:border-accent focus:outline-none disabled:opacity-60"
+                className="w-full border border-rule bg-paper px-2 py-1 text-[11px] font-stamp text-ink-muted focus:border-accent focus:outline-none disabled:opacity-60"
               >
                 <option value="Distinction">Distinction</option>
                 <option value="Proficient — Strong Reasoning">Proficient — Strong Reasoning</option>
