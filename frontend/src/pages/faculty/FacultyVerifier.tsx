@@ -1,0 +1,844 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { SplitPane } from "@/components/ui/split-pane";
+import { AudioPlayer, formatTime } from "@/components/ui/audio-player";
+import { OVERRIDE_REASONS } from "@/data/facultyQueue";
+import {
+  getEncounterById,
+  releaseEncounterReview,
+  type NoteSectionFeedback,
+  type NoteSectionKey,
+  type PinTag,
+  type TimestampPin,
+} from "@/data/encounterStore";
+import { api } from "@/lib/api";
+
+const PIN_TAGS: PinTag[] = ["Strength", "Missed Opportunity", "Empathy Cue", "Follow-Up"];
+const NOTE_TAGS = ["Clear Synthesis", "Needs Detail", "Strong Differential", "Expand Workup"];
+
+const NOTE_SECTIONS: Array<{ key: NoteSectionKey; title: string }> = [
+  { key: "problemRepresentation", title: "Problem Representation" },
+  { key: "differential", title: "Prioritized Differential" },
+  { key: "tests", title: "Initial Workup" },
+  { key: "uncertainty", title: "Student Uncertainty & Reflection" },
+];
+
+export function FacultyVerifier() {
+  const { encounterId } = useParams<{ encounterId: string }>();
+  const navigate = useNavigate();
+  const facultyId = sessionStorage.getItem("crs_faculty_id") || "Dr. Elena Vance, MD";
+
+  const encounter = encounterId ? getEncounterById(encounterId) : undefined;
+
+  const [leftTab, setLeftTab] = useState<"transcript" | "note">("transcript");
+  const [selectedId, setSelectedId] = useState(encounter?.items[0]?.id ?? "");
+  const [audioSec, setAudioSec] = useState(encounter?.items[0]?.timeSec ?? 0);
+  const [playing, setPlaying] = useState(false);
+  const [audioSrc, setAudioSrc] = useState<string | null>(null);
+  const [audioPurged, setAudioPurged] = useState(false);
+
+  // Fetch recorded ElevenLabs audio from backend if available
+  useEffect(() => {
+    if (!encounterId) return;
+    let revokedUrl: string | null = null;
+    void api
+      .fetchAudioBlobUrl(encounterId)
+      .then((url) => {
+        if (url) {
+          revokedUrl = url;
+          setAudioSrc(url);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      if (revokedUrl) URL.revokeObjectURL(revokedUrl);
+    };
+  }, [encounterId]);
+
+  const handlePurgeAudio = () => {
+    if (!encounterId) return;
+    setPlaying(false);
+    setAudioSrc(null);
+    setAudioPurged(true);
+    void api.purgeAudio(encounterId).catch(() => {});
+  };
+
+  const [decisions, setDecisions] = useState<
+    Record<string, { action: "approved" | "overridden"; reason?: string }>
+  >(() => encounter?.review?.decisions ?? {});
+  const [overridePickerOpen, setOverridePickerOpen] = useState(false);
+  const [finalBand, setFinalBand] = useState(
+    encounter?.review?.finalBand ?? encounter?.aiDraft.suggestedBand ?? "Proficient — Targeted Follow-Up",
+  );
+  const [gradeLabel, setGradeLabel] = useState(encounter?.review?.gradeLabel ?? "Pass · Proficient");
+  const [feedbackDraft, setFeedbackDraft] = useState(
+    encounter?.review?.overallFeedback ?? encounter?.aiDraft.overallFeedback ?? "",
+  );
+  const [released, setReleased] = useState(encounter?.status === "released");
+
+  // Timestamped Transcript Coaching Pins
+  const [pins, setPins] = useState<TimestampPin[]>(() => encounter?.review?.transcriptPins ?? []);
+  const [pinningTurn, setPinningTurn] = useState<number | null>(null);
+  const [pinTag, setPinTag] = useState<PinTag>("Strength");
+  const [pinText, setPinText] = useState("");
+
+  // Post-Encounter Note Section Feedback
+  const [noteFeedback, setNoteFeedback] = useState<
+    Partial<Record<NoteSectionKey, NoteSectionFeedback>>
+  >(() => encounter?.review?.noteFeedback ?? {});
+  const [editingNoteSection, setEditingNoteSection] = useState<NoteSectionKey | null>(null);
+  const [noteTag, setNoteTag] = useState(NOTE_TAGS[0]);
+  const [noteCommentText, setNoteCommentText] = useState("");
+
+  const turnRefs = useRef<Record<number, HTMLLIElement | null>>({});
+
+  const transcript = encounter?.transcript ?? [];
+  const items = encounter?.items ?? [];
+
+  // Derive timeline duration directly from the final transcript turn so slider never overshoots
+  const timelineDurationSec = useMemo(
+    () =>
+      transcript.length > 0
+        ? Math.max(...transcript.map((t) => t.endSec))
+        : (encounter?.durationSec ?? 60),
+    [transcript, encounter?.durationSec],
+  );
+
+  const selectedItem = items.find((i) => i.id === selectedId) ?? items[0];
+
+  const activeTurnIndex = useMemo(() => {
+    const idx = transcript.findIndex((t) => audioSec >= t.startSec && audioSec <= t.endSec);
+    return idx === -1 ? Math.max(0, transcript.length - 1) : idx;
+  }, [audioSec, transcript]);
+
+  useEffect(() => {
+    if (leftTab !== "transcript") return;
+    const el = turnRefs.current[activeTurnIndex];
+    if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [activeTurnIndex, leftTab]);
+
+  const handleSeek = useCallback(
+    (sec: number) => {
+      const clamped = Math.max(0, Math.min(sec, timelineDurationSec));
+      setAudioSec(clamped);
+      const turn = transcript.find((t) => clamped >= t.startSec && clamped <= t.endSec);
+      if (turn) {
+        const linked = items.find((i) => i.turnIndex === turn.index);
+        if (linked) setSelectedId(linked.id);
+      }
+    },
+    [items, transcript, timelineDurationSec],
+  );
+
+  const agreementPct = useMemo(() => {
+    const decided = Object.values(decisions);
+    if (decided.length === 0) return null;
+    const agreed = decided.filter((d) => d.action === "approved").length;
+    return Math.round((agreed / decided.length) * 100);
+  }, [decisions]);
+
+  if (!encounter) {
+    return (
+      <div className="min-h-screen bg-paper flex items-center justify-center px-5">
+        <div className="max-w-md w-full border border-rule bg-paper-elevated p-8 space-y-4">
+          <p className="type-label text-highlight">Encounter Not Found</p>
+          <h1 className="type-heading">This encounter could not be loaded.</h1>
+          <Link to="/faculty/queue">
+            <Button variant="secondary" size="sm">
+              Return to Review Queue
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const unresolvedFlags = items.filter((i) => i.aiStatus === "flagged" && !decisions[i.id]).length;
+  const noteCommentCount = Object.keys(noteFeedback).length;
+
+  const handleSelectItem = (id: string) => {
+    const item = items.find((i) => i.id === id);
+    if (!item) return;
+    setSelectedId(id);
+    setOverridePickerOpen(false);
+    setPlaying(false);
+    if (item.noteField) {
+      setLeftTab("note");
+    } else {
+      setLeftTab("transcript");
+      if (item.timeSec !== undefined) setAudioSec(Math.min(item.timeSec, timelineDurationSec));
+    }
+  };
+
+  const handleApprove = () => {
+    setDecisions((prev) => ({ ...prev, [selectedId]: { action: "approved" } }));
+    setOverridePickerOpen(false);
+  };
+
+  const handleOverride = (reason: string) => {
+    setDecisions((prev) => ({
+      ...prev,
+      [selectedId]: { action: "overridden", reason },
+    }));
+    setOverridePickerOpen(false);
+  };
+
+  const handleSavePin = (turnIndex: number, timeSec: number) => {
+    const cleaned = pinText.trim();
+    if (!cleaned) return;
+    setPins((prev) => [
+      ...prev,
+      { id: `${turnIndex}-${Date.now()}`, turnIndex, timeSec, tag: pinTag, note: cleaned },
+    ]);
+    setPinText("");
+    setPinningTurn(null);
+  };
+
+  const handleSaveNoteComment = (section: NoteSectionKey) => {
+    const cleaned = noteCommentText.trim();
+    if (!cleaned) return;
+    setNoteFeedback((prev) => ({
+      ...prev,
+      [section]: { section, tag: noteTag, comment: cleaned },
+    }));
+    setNoteCommentText("");
+    setEditingNoteSection(null);
+  };
+
+  const handleAppendPinsToFeedback = () => {
+    if (pins.length === 0) return;
+    const summaryLines = pins
+      .map((p) => `[${formatTime(p.timeSec)} · ${p.tag}] ${p.note}`)
+      .join("\n");
+    setFeedbackDraft((prev) => `${prev.trim()}\n\nTimestamped coaching notes:\n${summaryLines}`);
+  };
+
+  const handleRelease = () => {
+    if (unresolvedFlags > 0 || released) return;
+    const earnedPoints = items.reduce((sum, item) => {
+      const dec = decisions[item.id];
+      if (dec?.action === "overridden") {
+        return sum + (item.aiStatus === "met" ? 0 : 1);
+      }
+      if (item.aiStatus === "met" || dec?.action === "approved") return sum + 1;
+      if (item.aiStatus === "partial") return sum + 0.5;
+      return sum;
+    }, 0);
+
+    releaseEncounterReview(encounter.id, {
+      reviewedBy: facultyId,
+      reviewedAt: "Just now",
+      finalBand,
+      gradeLabel,
+      earnedPoints,
+      possiblePoints: items.length,
+      overallFeedback: feedbackDraft.trim(),
+      decisions,
+      transcriptPins: pins,
+      noteFeedback,
+    });
+    void api
+      .releaseReview(encounter.id, {
+        action: "release",
+        comment: feedbackDraft.trim(),
+        reviewed_by: facultyId,
+        final_band: finalBand,
+        transcript_pins: pins.map((p) => ({
+          id: p.id,
+          turn_index: p.turnIndex,
+          time_sec: p.timeSec,
+          tag: p.tag,
+          note: p.note,
+        })),
+        note_feedback: Object.values(noteFeedback).filter(Boolean),
+      })
+      .catch(() => {});
+    setReleased(true);
+  };
+
+  return (
+    <div className="min-h-screen bg-paper text-ink">
+      <header className="border-b border-rule bg-paper sticky top-0 z-20">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <Link to="/faculty/queue" className="font-serif text-base font-medium text-ink">
+              ← Triage Queue
+            </Link>
+            <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+              {encounter.studentId} · {encounter.caseTitle} ({encounter.patientLabel})
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="hidden md:inline font-stamp text-[11px] text-ink-muted">
+              REVIEWER: <strong className="text-ink">{facultyId}</strong>
+            </span>
+            {agreementPct !== null && (
+              <span className="font-stamp text-xs text-accent">AGREEMENT: {agreementPct}%</span>
+            )}
+            <Badge variant={released ? "verified" : "triage"}>
+              {released ? "RELEASED TO STUDENT" : "AWAITING FACULTY RELEASE"}
+            </Badge>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8 space-y-6">
+        {/* Instant 4-Cell Clinical Decision Snapshot */}
+        <dl className="grid grid-cols-2 lg:grid-cols-4 border border-rule bg-paper-elevated divide-y lg:divide-y-0 lg:divide-x divide-rule reveal reveal-1">
+          <div className="p-4">
+            <dt className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+              STUDENT &amp; STATION
+            </dt>
+            <dd className="text-sm font-medium text-ink mt-1">
+              {encounter.studentId} · {encounter.cohort}
+            </dd>
+            <p className="text-xs text-ink-muted mt-0.5">
+              {encounter.caseTitle} ({formatTime(timelineDurationSec)})
+            </p>
+          </div>
+          <div className="p-4">
+            <dt className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+              EVIDENCE &amp; COACHING
+            </dt>
+            <dd className="text-sm font-medium text-ink mt-1">
+              {items.filter((i) => i.aiStatus === "met").length} / {items.length} AI Verified
+            </dd>
+            <p className="text-xs text-ink-muted mt-0.5">
+              {pins.length} transcript pin(s) · {noteCommentCount} note comment(s)
+            </p>
+          </div>
+          <div className="p-4">
+            <dt className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+              AI SUGGESTED BAND
+            </dt>
+            <dd className="text-sm font-medium text-ink mt-1">{encounter.aiDraft.suggestedBand}</dd>
+            <p className="text-[11px] font-stamp text-highlight mt-0.5">AI DRAFT · AWAITING REVIEW</p>
+          </div>
+          <div className="p-4 space-y-1.5">
+            <dt className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+              FACULTY FINAL GRADE &amp; BAND
+            </dt>
+            <dd className="space-y-1.5">
+              <select
+                value={gradeLabel}
+                disabled={released}
+                onChange={(e) => setGradeLabel(e.target.value)}
+                aria-label="Faculty formative grade"
+                className="w-full border border-rule-strong bg-paper px-2 py-1 text-xs font-stamp text-ink focus:border-accent focus:outline-none disabled:opacity-60"
+              >
+                <option value="Honors · Distinction">Honors · Distinction</option>
+                <option value="Pass · Proficient">Pass · Proficient</option>
+                <option value="Borderline · Developing">Borderline · Developing</option>
+                <option value="Needs Remediation">Needs Remediation</option>
+              </select>
+              <select
+                value={finalBand}
+                disabled={released}
+                onChange={(e) => setFinalBand(e.target.value)}
+                aria-label="Faculty final formative band"
+                className="w-full border border-rule bg-paper px-2 py-1 text-[11px] font-stamp text-ink-muted focus:border-accent focus:outline-none disabled:opacity-60"
+              >
+                <option value="Distinction">Distinction</option>
+                <option value="Proficient — Strong Reasoning">Proficient — Strong Reasoning</option>
+                <option value="Proficient — Targeted Follow-Up">Proficient — Targeted Follow-Up</option>
+                <option value="Developing — Review Emotional Pacing">Developing — Review Emotional Pacing</option>
+                <option value="Developing — Review Interview Breadth">Developing — Review Interview Breadth</option>
+                <option value="Needs Guided Remediation">Needs Guided Remediation</option>
+              </select>
+            </dd>
+          </div>
+        </dl>
+
+        {/* AI-Generated Pre-Grade Summary & Editable Overall Feedback */}
+        <section className="border border-rule bg-paper-elevated p-6 space-y-4 reveal reveal-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Badge variant="triage">{encounter.aiDraft.label}</Badge>
+              <span className="font-stamp text-xs text-ink">
+                FINAL BAND: <strong>{finalBand}</strong>
+              </span>
+            </div>
+            <span className="font-stamp text-[11px] text-ink-muted">
+              {released
+                ? `SIGNED OFF BY ${encounter.review?.reviewedBy ?? facultyId}`
+                : "HIDDEN FROM STUDENT UNTIL RELEASED"}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="space-y-1.5">
+              <p className="type-label text-ink-muted">AI Transcript Summary</p>
+              <p className="text-sm leading-relaxed text-ink">
+                {encounter.aiDraft.transcriptSummary}
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="type-label text-ink-muted">
+                  Overall Formative Feedback (Editable)
+                </span>
+                {pins.length > 0 && !released && (
+                  <button
+                    type="button"
+                    onClick={handleAppendPinsToFeedback}
+                    className="link-rule font-stamp text-[11px] uppercase tracking-wider text-accent cursor-pointer"
+                  >
+                    + Insert {pins.length} Pin(s)
+                  </button>
+                )}
+              </div>
+              <textarea
+                rows={3}
+                disabled={released}
+                value={feedbackDraft}
+                onChange={(e) => setFeedbackDraft(e.target.value)}
+                className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-70"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* 60/40 Glass-Box Split-Screen Verifier */}
+        <SplitPane
+          left={
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2.5">
+                <div className="flex items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setLeftTab("transcript")}
+                    className={
+                      leftTab === "transcript"
+                        ? "font-stamp text-xs uppercase tracking-wider text-ink border-b-2 border-accent pb-1 cursor-pointer"
+                        : "font-stamp text-xs uppercase tracking-wider text-ink-muted hover:text-ink pb-1 cursor-pointer"
+                    }
+                  >
+                    Transcript ({transcript.length} turns)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLeftTab("note")}
+                    className={
+                      leftTab === "note"
+                        ? "font-stamp text-xs uppercase tracking-wider text-ink border-b-2 border-accent pb-1 cursor-pointer"
+                        : "font-stamp text-xs uppercase tracking-wider text-ink-muted hover:text-ink pb-1 cursor-pointer"
+                    }
+                  >
+                    Post-Encounter Note ({noteCommentCount})
+                  </button>
+                </div>
+                <span className="font-stamp text-[11px] text-ink-muted">
+                  {leftTab === "transcript"
+                    ? `ACTIVE TURN ${String(activeTurnIndex + 1).padStart(2, "0")} · CLICK ANY TURN TO TAG`
+                    : "CLICK + COMMENT ON ANY NOTE SECTION"}
+                </span>
+              </div>
+
+              {leftTab === "transcript" ? (
+                <ol className="space-y-3 max-h-[440px] overflow-y-auto pr-1">
+                  {transcript.map((turn) => {
+                    const isCurrentTime = turn.index === activeTurnIndex;
+                    const isCited = selectedItem?.turnIndex === turn.index;
+                    const turnPins = pins.filter((p) => p.turnIndex === turn.index);
+                    const isComposing = pinningTurn === turn.index;
+
+                    return (
+                      <li
+                        key={turn.index}
+                        ref={(el) => {
+                          turnRefs.current[turn.index] = el;
+                        }}
+                        onClick={() => handleSeek(turn.startSec)}
+                        className={
+                          isCited
+                            ? "border-l-2 border-accent bg-accent-tint/80 pl-4 pr-3 py-2.5 cursor-pointer transition-colors"
+                            : isCurrentTime
+                              ? "border-l-2 border-ink bg-paper-recessed/70 pl-4 pr-3 py-2.5 cursor-pointer transition-colors"
+                              : "border-l-2 border-transparent pl-4 pr-3 py-2 hover:bg-paper-recessed/35 cursor-pointer transition-colors"
+                        }
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-stamp text-[11px] text-ink-muted">
+                              {formatTime(turn.startSec)} · {turn.speaker}
+                            </span>
+                            {isCurrentTime && (
+                              <span className="font-stamp text-[10px] uppercase tracking-wider text-ink font-medium">
+                                NOW PLAYING
+                              </span>
+                            )}
+                            {isCited && (
+                              <Badge variant="verified">AI VERIFIED · {formatTime(turn.startSec)}</Badge>
+                            )}
+                          </div>
+
+                          {!released && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setAudioSec(turn.startSec);
+                                setPinningTurn(isComposing ? null : turn.index);
+                              }}
+                              className="font-stamp text-[10px] uppercase tracking-wider text-accent hover:underline cursor-pointer"
+                            >
+                              {isComposing ? "Cancel" : `+ Tag @ ${formatTime(turn.startSec)}`}
+                            </button>
+                          )}
+                        </div>
+
+                        <p className="type-transcript text-ink">“{turn.text}”</p>
+
+                        {turnPins.length > 0 && (
+                          <div className="mt-2 space-y-1.5">
+                            {turnPins.map((p) => (
+                              <div
+                                key={p.id}
+                                onClick={(e) => e.stopPropagation()}
+                                className="flex items-baseline justify-between gap-2 border border-ink/20 bg-paper-elevated px-2.5 py-1.5 text-xs"
+                              >
+                                <div>
+                                  <span className="font-stamp text-[10px] uppercase tracking-wider text-accent mr-2">
+                                    FACULTY · {p.tag}
+                                  </span>
+                                  <span className="text-ink">{p.note}</span>
+                                </div>
+                                {!released && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setPins((prev) => prev.filter((x) => x.id !== p.id))
+                                    }
+                                    className="font-stamp text-[10px] text-ink-muted hover:text-highlight cursor-pointer"
+                                  >
+                                    Remove
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {isComposing && !released && (
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="mt-2.5 border border-ink bg-paper-elevated p-3 space-y-2.5"
+                          >
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {PIN_TAGS.map((tag) => (
+                                <button
+                                  key={tag}
+                                  type="button"
+                                  onClick={() => setPinTag(tag)}
+                                  className={
+                                    pinTag === tag
+                                      ? "px-2 py-0.5 font-stamp text-[10px] uppercase tracking-wider bg-accent text-paper-elevated cursor-pointer"
+                                      : "px-2 py-0.5 font-stamp text-[10px] uppercase tracking-wider border border-rule text-ink-muted hover:text-ink cursor-pointer"
+                                  }
+                                >
+                                  {tag}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                value={pinText}
+                                onChange={(e) => setPinText(e.target.value)}
+                                placeholder={`Add coaching direction for ${formatTime(turn.startSec)}…`}
+                                autoFocus
+                                className="flex-1 border border-rule-strong bg-paper px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="primary"
+                                onClick={() => handleSavePin(turn.index, turn.startSec)}
+                              >
+                                Save Pin
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : (
+                <div className="space-y-4 text-sm">
+                  {NOTE_SECTIONS.map(({ key, title }) => {
+                    const isCited = selectedItem?.noteField === key;
+                    const existingFb = noteFeedback[key];
+                    const isEditing = editingNoteSection === key;
+
+                    return (
+                      <div
+                        key={key}
+                        className={
+                          isCited
+                            ? "border-l-2 border-accent bg-accent-tint/70 p-4 space-y-2.5"
+                            : "border border-rule bg-paper-elevated p-4 space-y-2.5"
+                        }
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <p className="type-label text-ink-muted">{title}</p>
+                            {isCited && <Badge variant="verified">VERIFIED IN NOTE</Badge>}
+                          </div>
+                          {!released && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingNoteSection(isEditing ? null : key);
+                                setNoteTag(existingFb?.tag ?? NOTE_TAGS[0]);
+                                setNoteCommentText(existingFb?.comment ?? "");
+                              }}
+                              className="font-stamp text-[10px] uppercase tracking-wider text-accent hover:underline cursor-pointer"
+                            >
+                              {isEditing
+                                ? "Cancel"
+                                : existingFb
+                                  ? "Edit Note Feedback"
+                                  : "+ Add Note Feedback"}
+                            </button>
+                          )}
+                        </div>
+
+                        {key === "differential" ? (
+                          <ol className="list-decimal list-inside space-y-1 text-ink">
+                            {encounter.note.differential.map((d, i) => (
+                              <li key={i}>{d}</li>
+                            ))}
+                          </ol>
+                        ) : key === "tests" ? (
+                          <p className="text-ink">
+                            {encounter.note.tests.length > 0
+                              ? encounter.note.tests.join(" · ")
+                              : "—"}
+                          </p>
+                        ) : (
+                          <p className={key === "uncertainty" ? "text-ink italic" : "text-ink leading-relaxed"}>
+                            {encounter.note[key] || "—"}
+                          </p>
+                        )}
+
+                        {existingFb && !isEditing && (
+                          <div className="border-l-2 border-accent bg-paper px-3 py-2 text-xs flex items-baseline justify-between gap-2">
+                            <div>
+                              <span className="font-stamp text-[10px] uppercase tracking-wider text-accent mr-2">
+                                FACULTY NOTE · {existingFb.tag}
+                              </span>
+                              <span className="text-ink">{existingFb.comment}</span>
+                            </div>
+                            {!released && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setNoteFeedback((prev) => {
+                                    const copy = { ...prev };
+                                    delete copy[key];
+                                    return copy;
+                                  })
+                                }
+                                className="font-stamp text-[10px] text-ink-muted hover:text-highlight cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        {isEditing && !released && (
+                          <div className="border border-ink bg-paper p-3 space-y-2.5">
+                            <div className="flex flex-wrap gap-1.5">
+                              {NOTE_TAGS.map((t) => (
+                                <button
+                                  key={t}
+                                  type="button"
+                                  onClick={() => setNoteTag(t)}
+                                  className={
+                                    noteTag === t
+                                      ? "px-2 py-0.5 font-stamp text-[10px] uppercase tracking-wider bg-accent text-paper-elevated cursor-pointer"
+                                      : "px-2 py-0.5 font-stamp text-[10px] uppercase tracking-wider border border-rule text-ink-muted hover:text-ink cursor-pointer"
+                                  }
+                                >
+                                  {t}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                value={noteCommentText}
+                                onChange={(e) => setNoteCommentText(e.target.value)}
+                                placeholder={`Add faculty feedback on ${title.toLowerCase()}…`}
+                                autoFocus
+                                className="flex-1 border border-rule-strong bg-paper-elevated px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="primary"
+                                onClick={() => handleSaveNoteComment(key)}
+                              >
+                                Save
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <AudioPlayer
+                durationSec={timelineDurationSec}
+                currentSec={Math.min(audioSec, timelineDurationSec)}
+                playing={playing}
+                audioSrc={audioSrc}
+                purged={audioPurged}
+                onPurge={handlePurgeAudio}
+                onTogglePlay={() => setPlaying((p) => !p)}
+                onSeek={handleSeek}
+              />
+            </div>
+          }
+          right={
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="type-label text-ink-muted">AI Review &amp; Faculty Adjudication</span>
+                <span className="font-stamp text-xs text-ink-muted">
+                  {Object.keys(decisions).length} / {items.length} REVIEWED
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                {items.map((item) => {
+                  const active = item.id === selectedId;
+                  const dec = decisions[item.id];
+                  const variant =
+                    dec?.action === "overridden"
+                      ? "override"
+                      : dec?.action === "approved"
+                        ? "verified"
+                        : item.aiStatus === "flagged" || item.aiStatus === "not_found"
+                          ? "triage"
+                          : "verified";
+                  const label =
+                    dec?.action === "overridden"
+                      ? `OVERRIDDEN · ${dec.reason}`
+                      : dec?.action === "approved"
+                        ? "APPROVED"
+                        : item.aiStatus === "flagged"
+                          ? "FLAGGED · DECIDE"
+                          : item.aiStatus === "not_found"
+                            ? "NOT FOUND"
+                            : "AI VERIFIED";
+
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelectItem(item.id)}
+                      className={
+                        active
+                          ? "w-full text-left border border-ink bg-paper-elevated p-3.5 space-y-1.5 cursor-pointer"
+                          : "w-full text-left border border-rule bg-transparent hover:border-rule-strong p-3.5 space-y-1.5 cursor-pointer"
+                      }
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                          {item.domain}
+                        </span>
+                        <Badge variant={variant}>{label}</Badge>
+                      </div>
+                      <p className="font-serif text-[15px] leading-snug text-ink">
+                        {item.criterion}
+                      </p>
+                      <p className="text-xs text-ink-muted">{item.rationale}</p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Adjudication & Release Controls */}
+              <div className="border-t border-rule pt-3 space-y-3">
+                {!released && (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <Button size="sm" variant="primary" className="flex-1" onClick={handleApprove}>
+                        Approve AI Finding
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="flex-1"
+                        onClick={() => setOverridePickerOpen((o) => !o)}
+                      >
+                        Override
+                      </Button>
+                    </div>
+
+                    {overridePickerOpen && (
+                      <div className="border border-rule bg-paper-recessed/60 p-3 space-y-2">
+                        <p className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                          Select override reason (logged for AI calibration):
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {OVERRIDE_REASONS.map((r) => (
+                            <Button
+                              key={r}
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => handleOverride(r)}
+                            >
+                              {r}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                <div className="border-t border-rule pt-3 space-y-2">
+                  {unresolvedFlags > 0 && !released && (
+                    <p className="text-xs font-stamp text-highlight">
+                      Resolve {unresolvedFlags} flagged item(s) before releasing feedback.
+                    </p>
+                  )}
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    className="w-full"
+                    disabled={unresolvedFlags > 0 || released}
+                    onClick={handleRelease}
+                  >
+                    {released
+                      ? `Released by ${encounter.review?.reviewedBy ?? facultyId}`
+                      : "Release Feedback to Student"}
+                  </Button>
+                  {released && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => navigate("/faculty/queue")}
+                    >
+                      Return to Ungraded Queue
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          }
+        />
+      </main>
+    </div>
+  );
+}
