@@ -83,6 +83,7 @@ function StudentEncounterFlowInner() {
   const [voiceNotice, setVoiceNotice] = useState("");
   const [voiceConnecting, setVoiceConnecting] = useState(false);
   const [voiceSessionId, setVoiceSessionId] = useState<string | null>(null);
+  const [micLevel, setMicLevel] = useState(0);
   const [draftInput, setDraftInput] = useState("");
   const [turns, setTurns] = useState<TranscriptTurn[]>([
     { speaker: "PATIENT", timeSec: 0, time: "00:00", text: baseCase.patient.openingLine },
@@ -125,11 +126,21 @@ function StudentEncounterFlowInner() {
   const conversationRef = useRef(conversation);
   conversationRef.current = conversation;
 
-  // Sync VoiceTrace visual state with live ElevenLabs speaking status
+  // Sync VoiceTrace visual state & live mic input meter with ElevenLabs
   useEffect(() => {
-    if (conversation.status === "connected") {
-      setVoiceState(conversation.isSpeaking ? "speaking" : "listening");
+    if (conversation.status !== "connected") {
+      setMicLevel(0);
+      return;
     }
+    setVoiceState(conversation.isSpeaking ? "speaking" : "listening");
+    const id = window.setInterval(() => {
+      try {
+        setMicLevel(Math.round((conversationRef.current.getInputVolume?.() ?? 0) * 100));
+      } catch {
+        setMicLevel(0);
+      }
+    }, 120);
+    return () => window.clearInterval(id);
   }, [conversation.status, conversation.isSpeaking]);
 
   // Keep elapsedRef in sync for live onMessage timestamps
@@ -177,7 +188,9 @@ function StudentEncounterFlowInner() {
 
     setVoiceConnecting(true);
     try {
-      await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preflightStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Release the preflight stream immediately so ElevenLabs owns the mic exclusively
+      preflightStream.getTracks().forEach((t) => t.stop());
       const { session_id, signed_url } = await api.createVoiceSession(
         baseCase.id,
         {
@@ -650,23 +663,30 @@ function StudentEncounterFlowInner() {
             {!textOnlyMode && (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Badge
-                    variant={
-                      conversation.status === "connected"
-                        ? "verified"
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <Badge
+                      variant={
+                        conversation.status === "connected"
+                          ? "verified"
+                          : voiceConnecting
+                            ? "triage"
+                            : "draft"
+                      }
+                    >
+                      {conversation.status === "connected"
+                        ? conversation.isSpeaking
+                          ? "VOICE CONNECTED · PATIENT SPEAKING"
+                          : "VOICE CONNECTED · MIC LIVE"
                         : voiceConnecting
-                          ? "triage"
-                          : "draft"
-                    }
-                  >
-                    {conversation.status === "connected"
-                      ? conversation.isSpeaking
-                        ? "VOICE CONNECTED · PATIENT SPEAKING"
-                        : "VOICE CONNECTED · MIC LIVE"
-                      : voiceConnecting
-                        ? "CONNECTING SECURE VOICE CHANNEL…"
-                        : "VOICE STANDBY"}
-                  </Badge>
+                          ? "CONNECTING SECURE VOICE CHANNEL…"
+                          : "VOICE STANDBY"}
+                    </Badge>
+                    {conversation.status === "connected" && (
+                      <span className="font-stamp text-[11px] text-ink-muted">
+                        MIC INPUT: {micLevel}%
+                      </span>
+                    )}
+                  </div>
                   {conversation.status !== "connected" && !voiceConnecting && (
                     <Button
                       size="sm"
