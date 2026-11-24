@@ -41,9 +41,9 @@ def test_agent_payload_enforces_security_and_audio_policy(library):
     assert privacy["delete_audio"] is False
     assert privacy["retention_days"] == 7
 
-    # Calibrated conservative turn-taking
+    # Calibrated conservative turn-taking; doctor/student always speaks first
     assert payload["conversation_config"]["turn"]["turn_eagerness"] == "patient"
-    assert payload["conversation_config"]["agent"]["first_message"] == case.patient.opening_line
+    assert payload["conversation_config"]["agent"]["first_message"] == ""
 
 
 def test_static_leakage_probe_passes_for_all_cases(library):

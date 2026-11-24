@@ -85,9 +85,7 @@ function StudentEncounterFlowInner() {
   const [voiceSessionId, setVoiceSessionId] = useState<string | null>(null);
   const [micLevel, setMicLevel] = useState(0);
   const [draftInput, setDraftInput] = useState("");
-  const [turns, setTurns] = useState<TranscriptTurn[]>([
-    { speaker: "PATIENT", timeSec: 0, time: "00:00", text: baseCase.patient.openingLine },
-  ]);
+  const [turns, setTurns] = useState<TranscriptTurn[]>([]);
   const [submittedEncounterId, setSubmittedEncounterId] = useState<string | null>(null);
 
   const conversation = useConversation({
@@ -715,20 +713,26 @@ function StudentEncounterFlowInner() {
               </div>
 
               <ol className="divide-y divide-rule max-h-[340px] overflow-y-auto px-5 py-2">
-                {turns.map((turn, idx) => (
-                  <li key={idx} className="py-3 space-y-1">
-                    <span
-                      className={
-                        turn.speaker === "STUDENT"
-                          ? "font-stamp text-[11px] uppercase tracking-wider text-accent"
-                          : "font-stamp text-[11px] uppercase tracking-wider text-ink-muted"
-                      }
-                    >
-                      {turn.time} · {turn.speaker}
-                    </span>
-                    <p className="type-transcript text-ink">“{turn.text}”</p>
+                {turns.length === 0 ? (
+                  <li className="py-6 text-sm text-ink-muted italic">
+                    You are in the exam room. Greet the patient to begin the encounter.
                   </li>
-                ))}
+                ) : (
+                  turns.map((turn, idx) => (
+                    <li key={idx} className="py-3 space-y-1">
+                      <span
+                        className={
+                          turn.speaker === "STUDENT"
+                            ? "font-stamp text-[11px] uppercase tracking-wider text-accent"
+                            : "font-stamp text-[11px] uppercase tracking-wider text-ink-muted"
+                        }
+                      >
+                        {turn.time} · {turn.speaker}
+                      </span>
+                      <p className="type-transcript text-ink">“{turn.text}”</p>
+                    </li>
+                  ))
+                )}
               </ol>
 
               <form

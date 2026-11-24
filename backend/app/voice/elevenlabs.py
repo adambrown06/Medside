@@ -36,6 +36,7 @@ def build_patient_prompt(persona: Persona) -> str:
         f"Quiet temperament: {p.personality}",
         "",
         "How to speak (critical):",
+        "- Wait silently for the doctor/student to greet you first; never speak first.",
         "- Talk like an ordinary person at a doctor's visit: plain, unpolished, brief.",
         "- Answer ONLY the specific question just asked. Never volunteer extra history.",
         "- Default to 1 short sentence (5-18 words). Say more only on open-ended prompts.",
@@ -83,7 +84,7 @@ def build_agent_payload(
         "name": f"crs-{persona.case_id}-{content_hash(persona)[:8]}",
         "conversation_config": {
             "agent": {
-                "first_message": persona.patient.opening_line,
+                "first_message": "",
                 "language": "en",
                 "prompt": {
                     "prompt": build_patient_prompt(persona),
