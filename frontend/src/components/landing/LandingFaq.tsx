@@ -53,52 +53,54 @@ export function LandingFaq() {
     <section
       id="faq"
       aria-labelledby="faq-heading"
-      className="reveal reveal-3 border-t border-rule pt-16 grid grid-cols-1 gap-10 lg:grid-cols-12 items-start"
+      className="reveal reveal-3 w-full bg-[#0F2942] text-[#FAF8F4] border-t-2 border-accent"
     >
-      <div className="lg:col-span-4 space-y-2">
-        <p className="type-label text-accent">Frequently asked questions</p>
-        <h2 id="faq-heading" className="type-heading">
-          Everything you need to know about Medside.
-        </h2>
-        <p className="text-sm text-ink-muted leading-relaxed">
-          Who we are, how encounters work, and why medical schools trust Medside for formative
-          clinical training.
-        </p>
-      </div>
+      <div className="mx-auto max-w-6xl px-6 py-20 sm:px-10 grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
+        <div className="lg:col-span-4 space-y-2.5">
+          <p className="type-label text-[#5EEAD4]">Frequently asked questions</p>
+          <h2 id="faq-heading" className="type-heading text-[#FAF8F4]">
+            Everything you need to know about Medside.
+          </h2>
+          <p className="text-sm text-[#CBD5E1] leading-relaxed">
+            Who we are, how encounters work, and why medical schools trust Medside for formative
+            clinical training.
+          </p>
+        </div>
 
-      <div className="lg:col-span-8 divide-y divide-rule border-t border-b border-rule">
-        {FAQ_ITEMS.map((item, idx) => {
-          const isOpen = openIndex === idx;
-          return (
-            <article key={item.question} className="py-5">
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => setOpenIndex(isOpen ? null : idx)}
-                className="w-full flex items-start justify-between gap-4 text-left cursor-pointer group"
-              >
-                <div className="space-y-1">
-                  <span className="text-xs text-accent font-medium">{item.category}</span>
-                  <h3 className="font-serif text-lg text-ink group-hover:text-accent transition-colors">
-                    {item.question}
-                  </h3>
-                </div>
-                <span
-                  aria-hidden="true"
-                  className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border border-rule text-ink-muted group-hover:border-ink group-hover:text-ink transition-colors"
+        <div className="lg:col-span-8 divide-y divide-white/15 border-t border-b border-white/15">
+          {FAQ_ITEMS.map((item, idx) => {
+            const isOpen = openIndex === idx;
+            return (
+              <article key={item.question} className="py-5">
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenIndex(isOpen ? null : idx)}
+                  className="w-full flex items-start justify-between gap-4 text-left cursor-pointer group"
                 >
-                  {isOpen ? <Minus className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                </span>
-              </button>
+                  <div className="space-y-1">
+                    <span className="text-xs text-[#5EEAD4] font-medium">{item.category}</span>
+                    <h3 className="font-serif text-lg text-[#FAF8F4] group-hover:text-[#5EEAD4] transition-colors">
+                      {item.question}
+                    </h3>
+                  </div>
+                  <span
+                    aria-hidden="true"
+                    className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border border-white/25 text-[#CBD5E1] group-hover:border-[#5EEAD4] group-hover:text-[#5EEAD4] transition-colors"
+                  >
+                    {isOpen ? <Minus className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                  </span>
+                </button>
 
-              {isOpen && (
-                <p className="mt-3 text-sm leading-[1.7] text-ink-muted pr-8">
-                  {item.answer}
-                </p>
-              )}
-            </article>
-          );
-        })}
+                {isOpen && (
+                  <p className="mt-3 text-sm leading-[1.7] text-[#CBD5E1] pr-8">
+                    {item.answer}
+                  </p>
+                )}
+              </article>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

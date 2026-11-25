@@ -17,7 +17,7 @@ function LandingPage() {
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col">
       {/* Masthead */}
-      <header className="border-b border-rule bg-paper/95 backdrop-blur-[2px] sticky top-0 z-20">
+      <header className="border-b border-accent/35 bg-paper/95 backdrop-blur-[2px] sticky top-0 z-20">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4 sm:px-10">
           <MedsideLogo />
 
@@ -61,7 +61,7 @@ function LandingPage() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 border-t border-rule pt-6 lg:border-t-0 lg:border-l lg:pl-10 lg:pt-0 space-y-3">
+          <div className="lg:col-span-5 border-t border-accent/45 pt-6 lg:border-t-0 lg:border-l lg:border-accent/45 lg:pl-10 lg:pt-0 space-y-3">
             <p className="type-label text-accent">Built for medical schools</p>
             <p className="font-serif text-xl text-ink leading-snug">
               On-demand standardized patient interviews with word-for-word evidence and full
@@ -75,13 +75,13 @@ function LandingPage() {
 
         {/* Colorful Capability Centerpiece */}
         <CapabilityDiagram />
-
-        {/* Comprehensive SEO / GEO FAQ */}
-        <LandingFaq />
       </main>
 
-      <footer className="mx-auto w-full max-w-6xl px-6 sm:px-10">
-        <div className="flex flex-wrap items-baseline justify-between gap-4 border-t border-rule py-6 text-xs text-ink-muted">
+      {/* Full-bleed Dark Navy FAQ */}
+      <LandingFaq />
+
+      <footer className="w-full bg-[#0F2942] text-[#94A3B8]">
+        <div className="mx-auto max-w-6xl px-6 sm:px-10 flex flex-wrap items-baseline justify-between gap-4 border-t border-white/15 py-6 text-xs">
           <span>Medside · medside.ai</span>
           <span>Formative clinical reasoning practice</span>
         </div>

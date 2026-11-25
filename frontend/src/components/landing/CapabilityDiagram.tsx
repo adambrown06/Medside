@@ -75,7 +75,10 @@ export function CapabilityDiagram() {
   const active = STAGES.find((s) => s.id === activeId) ?? STAGES[0];
 
   return (
-    <section aria-label="How Medside works" className="reveal reveal-2 space-y-6">
+    <section
+      aria-label="How Medside works"
+      className="reveal reveal-2 border-t border-accent/45 pt-14 space-y-6"
+    >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="type-label text-accent">The Medside workflow</p>
