@@ -138,9 +138,6 @@ function FacultyLogin() {
           <div className="space-y-1.5 text-center">
             <p className="type-label text-accent">Faculty Portal</p>
             <h1 className="type-heading">Faculty sign in</h1>
-            <p className="text-sm text-ink-muted">
-              Your name appears on feedback you release to students.
-            </p>
           </div>
 
           <div className="space-y-4">
