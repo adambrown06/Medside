@@ -700,7 +700,7 @@ export function FacultyVerifier() {
                   const variant =
                     status === "verified" ? "verified" : status === "missing" ? "override" : "triage";
                   const label =
-                    status === "verified" ? "VERIFIED" : status === "missing" ? "MISSING" : "FLAGGED · DECIDE";
+                    status === "verified" ? "VERIFIED" : status === "missing" ? "MISSING" : "FLAGGED Â· DECIDE";
 
                   return (
                     <button
