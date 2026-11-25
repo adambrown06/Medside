@@ -42,10 +42,10 @@ function LandingPage() {
         <section className="reveal reveal-1 grid grid-cols-1 gap-12 lg:grid-cols-12 items-center">
           <div className="lg:col-span-7 space-y-6">
             <h1 className="type-display">
-              Clinical reasoning, practiced at the bedside.
+              Clinical simulation from anywhere.
             </h1>
             <p className="max-w-lg text-base leading-[1.7] text-ink-muted">
-              Voice-based patient practice for medical students, reviewed and released by faculty.
+              Better clinical skills make more prepared doctors, and better outcomes for patients.
             </p>
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link to="/student">

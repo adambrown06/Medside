@@ -42,7 +42,7 @@ const FAQ_ITEMS: FaqItem[] = [
     category: "Governance & privacy",
     question: "How are student consent, vocal tone, and audio privacy handled?",
     answer:
-      "Medside evaluates observable clinical wording and reasoning—never vocal tone, pitch, or accent. Students provide explicit consent before entering an encounter, and faculty can review or purge recorded audio at any time.",
+      "Medside evaluates observable clinical wording and reasoning, never vocal tone, pitch, or accent. Students provide explicit consent before entering an encounter, and faculty can review or purge recorded audio at any time.",
   },
 ];
 

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Mic, FileText, ShieldCheck, UserCheck, ArrowRight } from "lucide-react";
 
 interface StageSpec {
   id: string;
@@ -10,8 +9,6 @@ interface StageSpec {
   detail: string;
   accentHex: string;
   tintHex: string;
-  borderHex: string;
-  icon: typeof Mic;
 }
 
 const STAGES: StageSpec[] = [
@@ -19,25 +16,21 @@ const STAGES: StageSpec[] = [
     id: "voice",
     step: "01",
     title: "Voice Encounter",
-    subtitle: "Live patient dialogue",
+    subtitle: "Spoken patient interview",
     detail:
-      "Students speak naturally with a responsive patient persona that holds back unprompted clues until asked.",
+      "Students speak with a patient who answers naturally and holds back clues until asked.",
     accentHex: "#0D9488",
     tintHex: "#F0FDFA",
-    borderHex: "#99F6E4",
-    icon: Mic,
   },
   {
     id: "note",
     step: "02",
     title: "Clinical Note",
-    subtitle: "Structured reasoning",
+    subtitle: "Written reasoning",
     detail:
-      "Immediately after the interview, students synthesize a problem summary, differential, workup, and reflection.",
+      "After the interview, students write a brief summary, differential, workup, and reflection.",
     accentHex: "#2563EB",
     tintHex: "#EFF6FF",
-    borderHex: "#BFDBFE",
-    icon: FileText,
   },
   {
     id: "verify",
@@ -45,11 +38,9 @@ const STAGES: StageSpec[] = [
     title: "Verbatim Check",
     subtitle: "Word-for-word proof",
     detail:
-      "Every rubric item is anchored to an exact quote from the student’s own words—never guessed or invented.",
+      "Every checklist item links to an exact quote from the student's own words, never guessed.",
     accentHex: "#059669",
     tintHex: "#ECFDF5",
-    borderHex: "#A7F3D0",
-    icon: ShieldCheck,
   },
   {
     id: "release",
@@ -57,21 +48,19 @@ const STAGES: StageSpec[] = [
     title: "Faculty Release",
     subtitle: "Clinician sign-off",
     detail:
-      "Attending faculty review exceptions in minutes, add coaching notes, and control when feedback reaches the student.",
+      "Faculty review exceptions in minutes, add coaching notes, and release feedback to students.",
     accentHex: "#D97706",
     tintHex: "#FFFBEB",
-    borderHex: "#FDE68A",
-    icon: UserCheck,
   },
 ];
 
 /**
- * Colorful interactive capability diagram (inspired by 21st.dev architecture flows).
- * Intentionally serves as the sole vibrant visual centerpiece on the calm landing page
- * while illustrating Medside's end-to-end flow without exposing proprietary UI.
+ * Colorful interactive 4-stage capability rail.
+ * Keeps the vibrant centerpiece while replacing stiff SaaS boxes with a clean,
+ * continuous editorial rail and direct, plain-spoken copy.
  */
 export function CapabilityDiagram() {
-  const [activeId, setActiveId] = useState<string>("verify");
+  const [activeId, setActiveId] = useState<string>("voice");
   const active = STAGES.find((s) => s.id === activeId) ?? STAGES[0];
 
   return (
@@ -81,101 +70,71 @@ export function CapabilityDiagram() {
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="type-label text-accent">The Medside workflow</p>
+          <p className="type-label text-accent">How it works</p>
           <h2 className="type-heading mt-1">From spoken interview to verified feedback.</h2>
         </div>
-        <span className="text-xs text-ink-muted">Select a stage to inspect</span>
+        <span className="text-xs text-ink-muted">Select a step</span>
       </div>
 
-      {/* Vibrant gradient-bordered stage container — the sole colorful centerpiece */}
+      {/* Vibrant gradient-framed continuous rail */}
       <div
-        className="rounded-[10px] p-[1px]"
+        className="rounded-[8px] p-[1px]"
         style={{
           background:
             "linear-gradient(120deg, #0D9488 0%, #2563EB 35%, #059669 68%, #D97706 100%)",
         }}
       >
-        <div className="rounded-[9px] bg-[#FFFFFF] p-5 sm:p-8 space-y-6">
-          {/* Connected 4-Stage Pipeline */}
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-4 md:gap-4 items-stretch">
-            {STAGES.map((stage, idx) => {
-              const Icon = stage.icon;
+        <div className="rounded-[7px] bg-[#FFFFFF] overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-rule">
+            {STAGES.map((stage) => {
               const isSelected = stage.id === activeId;
               return (
-                <div key={stage.id} className="relative flex items-stretch gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveId(stage.id)}
-                    onMouseEnter={() => setActiveId(stage.id)}
-                    className="w-full text-left rounded-[6px] p-4 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
+                <button
+                  key={stage.id}
+                  type="button"
+                  onClick={() => setActiveId(stage.id)}
+                  onMouseEnter={() => setActiveId(stage.id)}
+                  className="relative text-left px-6 py-6 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                  style={{
+                    backgroundColor: isSelected ? stage.tintHex : "#FFFFFF",
+                  }}
+                >
+                  {/* Colored top accent bar */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 left-0 right-0 h-[3px] transition-opacity duration-150"
                     style={{
-                      backgroundColor: isSelected ? stage.tintHex : "#FAF8F4",
-                      border: `1.5px solid ${isSelected ? stage.accentHex : "#E4DFD4"}`,
+                      backgroundColor: stage.accentHex,
+                      opacity: isSelected ? 1 : 0.22,
                     }}
+                  />
+
+                  <span
+                    className="block text-xs font-semibold tabular mb-2"
+                    style={{ color: stage.accentHex }}
                   >
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <span
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-[6px]"
-                        style={{
-                          backgroundColor: isSelected ? stage.accentHex : stage.tintHex,
-                          color: isSelected ? "#FFFFFF" : stage.accentHex,
-                        }}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      <span
-                        className="text-xs font-semibold tabular"
-                        style={{ color: stage.accentHex }}
-                      >
-                        {stage.step}
-                      </span>
-                    </div>
-
-                    <p className="font-serif text-lg text-ink leading-snug">{stage.title}</p>
-                    <p className="text-xs text-ink-muted mt-0.5">{stage.subtitle}</p>
-                  </button>
-
-                  {idx < STAGES.length - 1 && (
-                    <div
-                      aria-hidden="true"
-                      className="hidden md:flex items-center justify-center shrink-0 -mr-2 z-10 text-ink-muted/50"
-                    >
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </div>
-                  )}
-                </div>
+                    {stage.step}
+                  </span>
+                  <p className="font-serif text-xl text-ink leading-snug">{stage.title}</p>
+                  <p className="text-xs text-ink-muted mt-1">{stage.subtitle}</p>
+                </button>
               );
             })}
           </div>
 
-          {/* Live Capability Readout */}
+          {/* Direct 1-line readout */}
           <motion.div
             key={active.id}
-            initial={{ opacity: 0, y: 4 }}
+            initial={{ opacity: 0, y: 3 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-            className="rounded-[6px] px-5 py-4 flex flex-wrap items-center justify-between gap-4"
-            style={{
-              backgroundColor: active.tintHex,
-              border: `1px solid ${active.borderHex}`,
-            }}
+            transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
+            className="border-t border-rule px-6 py-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"
+            style={{ backgroundColor: active.tintHex }}
           >
-            <div className="space-y-0.5 max-w-2xl">
-              <p className="text-xs font-semibold" style={{ color: active.accentHex }}>
-                Stage {active.step} · {active.title}
-              </p>
-              <p className="text-sm text-ink leading-relaxed">{active.detail}</p>
-            </div>
-            <span
-              className="text-xs font-medium px-2.5 py-1 rounded-[6px]"
-              style={{
-                backgroundColor: "#FFFFFF",
-                color: active.accentHex,
-                border: `1px solid ${active.borderHex}`,
-              }}
-            >
-              {active.subtitle}
+            <span className="text-sm font-semibold" style={{ color: active.accentHex }}>
+              {active.title}:
             </span>
+            <p className="text-sm text-ink leading-relaxed">{active.detail}</p>
           </motion.div>
         </div>
       </div>
