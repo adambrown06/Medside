@@ -9,6 +9,7 @@ export type EncounterType = "diagnostic" | "difficult_news";
 
 export interface DoorSheetCase {
   id: string;
+  code: string;
   title: string;
   encounterType?: EncounterType;
   setting: string;
@@ -44,6 +45,7 @@ export interface DoorSheetCase {
 export const CORE_CASES: DoorSheetCase[] = [
   {
     id: "chest-pain-58m",
+    code: "MED-1001",
     title: "Chest discomfort",
     encounterType: "diagnostic",
     setting: "Outpatient Primary Care · Room 4",
@@ -97,6 +99,7 @@ export const CORE_CASES: DoorSheetCase[] = [
   },
   {
     id: "difficult-news-64f",
+    code: "MED-1002",
     title: "Delivering difficult news",
     encounterType: "difficult_news",
     setting: "Pulmonary Clinic · Consultation Room B",
@@ -150,6 +153,7 @@ export const CORE_CASES: DoorSheetCase[] = [
   },
   {
     id: "shortness-of-breath-42f",
+    code: "MED-1003",
     title: "Acute shortness of breath",
     encounterType: "diagnostic",
     setting: "Urgent Care Evaluation Bay 2",

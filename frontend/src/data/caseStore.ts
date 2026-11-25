@@ -50,6 +50,19 @@ export function getAllStudentCases(): DoorSheetCase[] {
   return getAllFacultyCases().map((m) => m.caseData);
 }
 
+export function findCaseByCode(code: string): DoorSheetCase | undefined {
+  const target = code.trim().toUpperCase();
+  if (!target) return undefined;
+  return getAllStudentCases().find(
+    (c) => (c.code || "").toUpperCase() === target || c.id.toUpperCase() === target,
+  );
+}
+
+export function generateCaseCode(): string {
+  const num = Math.floor(1000 + Math.random() * 9000);
+  return `MED-${num}`;
+}
+
 export function saveFacultyCase(record: FacultyCaseMetadata): void {
   const existing = loadCustomCases().filter((c) => c.caseData.id !== record.caseData.id);
   localStorage.setItem(STORAGE_KEY, JSON.stringify([record, ...existing]));

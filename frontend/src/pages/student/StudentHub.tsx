@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MedsideLogo } from "@/components/ui/MedsideLogo";
 import { CUSTOMIZER_OPTIONS } from "@/data/studentCases";
-import { getAllStudentCases } from "@/data/caseStore";
+import { findCaseByCode, getAllStudentCases } from "@/data/caseStore";
 import { getStudentEncounters } from "@/data/encounterStore";
 
 export function StudentHub() {
@@ -48,9 +48,14 @@ export function StudentHub() {
       setCodeError("Enter the encounter code provided by your faculty.");
       return;
     }
+    const matched = findCaseByCode(cleaned);
+    if (!matched) {
+      setCodeError(`No station found for code "${cleaned}". Check with your faculty.`);
+      return;
+    }
     setCodeError("");
-    navigate("/student/encounter/chest-pain-58m", {
-      state: { encounterCode: cleaned },
+    navigate(`/student/encounter/${matched.id}`, {
+      state: { encounterCode: matched.code },
     });
   };
 
@@ -186,7 +191,7 @@ export function StudentHub() {
                 type="text"
                 value={encounterCode}
                 onChange={(e) => setEncounterCode(e.target.value)}
-                placeholder="e.g. ENC-4821"
+                placeholder="e.g. MED-1001"
                 className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm font-stamp text-ink focus:border-accent focus:outline-none"
               />
             </label>

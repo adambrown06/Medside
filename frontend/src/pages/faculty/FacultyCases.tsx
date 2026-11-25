@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MedsideLogo } from "@/components/ui/MedsideLogo";
 import {
+  generateCaseCode,
   getAllFacultyCases,
   saveFacultyCase,
   type FacultyCaseMetadata,
@@ -88,8 +89,18 @@ export function FacultyCases() {
 
   const handlePublish = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !patientName.trim() || !chiefComplaint.trim() || !primaryDiagnosis.trim()) {
-      setFormError("Fill in Case Title, Patient Name, Chief Complaint, and Primary Diagnosis.");
+    const needsDiagnosis = encounterType !== "difficult_news";
+    if (
+      !title.trim() ||
+      !patientName.trim() ||
+      !chiefComplaint.trim() ||
+      (needsDiagnosis && !primaryDiagnosis.trim())
+    ) {
+      setFormError(
+        needsDiagnosis
+          ? "Fill in Case Title, Patient Name, Chief Complaint, and Primary Diagnosis."
+          : "Fill in Case Title, Patient Name, and Chief Complaint.",
+      );
       return;
     }
 
@@ -98,17 +109,21 @@ export function FacultyCases() {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)/g, "")}-${patientAge}${patientSex[0].toLowerCase()}`;
+    const caseCode = generateCaseCode();
+    const resolvedDiagnosis =
+      primaryDiagnosis.trim() || "Delivering difficult news (SPIKES / NURSE)";
 
     const newRecord: FacultyCaseMetadata = {
       schoolScope: "School & Platform",
       rubricStatus: "Draft",
-      primaryDiagnosis: primaryDiagnosis.trim(),
+      primaryDiagnosis: resolvedDiagnosis,
       redFlags: redFlagsText
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean),
       caseData: {
         id: slug,
+        code: caseCode,
         title: title.trim(),
         encounterType,
         setting: setting.trim(),
@@ -190,8 +205,8 @@ export function FacultyCases() {
           emotional_cues: [],
         },
         key: {
-          diagnosis: primaryDiagnosis.trim(),
-          expected_differential: [primaryDiagnosis.trim()],
+          diagnosis: resolvedDiagnosis,
+          expected_differential: [resolvedDiagnosis],
           red_flags: newRecord.redFlags,
         },
         rubric_ids:
@@ -202,7 +217,7 @@ export function FacultyCases() {
       })
       .catch(() => {});
     setCases(getAllFacultyCases());
-    setJustPublished(title.trim());
+    setJustPublished(`${title.trim()} (${caseCode})`);
     setShowCreate(false);
     setFormError("");
     setTitle("");
@@ -230,11 +245,6 @@ export function FacultyCases() {
           </div>
 
           <div className="flex items-center gap-3">
-            <Link to="/student/hub">
-              <Button variant="ghost" size="sm">
-                Preview Student Hub
-              </Button>
-            </Link>
             <Link to="/faculty">
               <Button variant="secondary" size="sm">
                 Sign Out
@@ -264,11 +274,9 @@ export function FacultyCases() {
         {justPublished && (
           <div className="border border-accent/40 bg-accent-tint px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <span className="font-stamp text-xs text-accent">
-              PUBLISHED “{justPublished.toUpperCase()}” TO SCHOOL CASE DATABASE &amp; STUDENT HUB
+              Published {justPublished} to the case database. Share this code with students if
+              needed.
             </span>
-            <Link to="/student/hub" className="link-rule font-stamp text-xs text-accent">
-              View in Student Hub →
-            </Link>
           </div>
         )}
 
@@ -538,20 +546,30 @@ export function FacultyCases() {
             <div className="border-t border-rule pt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
               <label className="space-y-1">
                 <span className="font-stamp text-[11px] uppercase tracking-wider text-highlight">
-                  Scorer-Only Primary Diagnosis (Hidden from Voice &amp; Students)
+                  Scorer-Only Primary Diagnosis{" "}
+                  {encounterType === "difficult_news"
+                    ? "(Optional for difficult news)"
+                    : "(Hidden from Voice & Students)"}
                 </span>
                 <input
                   type="text"
                   value={primaryDiagnosis}
                   onChange={(e) => setPrimaryDiagnosis(e.target.value)}
-                  placeholder="e.g. Acute appendicitis"
+                  placeholder={
+                    encounterType === "difficult_news"
+                      ? "Optional — e.g. Non-small cell lung adenocarcinoma"
+                      : "e.g. Acute appendicitis"
+                  }
                   className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                 />
               </label>
 
               <label className="space-y-1">
                 <span className="font-stamp text-[11px] uppercase tracking-wider text-highlight">
-                  Scorer-Only Red Flags (Comma-Separated)
+                  Scorer-Only Red Flags{" "}
+                  {encounterType === "difficult_news"
+                    ? "(Optional)"
+                    : "(Comma-Separated)"}
                 </span>
                 <input
                   type="text"
@@ -601,7 +619,10 @@ export function FacultyCases() {
                 <p className="text-sm font-medium text-ink">{item.primaryDiagnosis}</p>
               </div>
 
-              <div className="md:col-span-3 flex flex-wrap md:justify-end items-center gap-2">
+              <div className="md:col-span-3 flex flex-wrap md:justify-end items-center gap-3">
+                <span className="font-stamp text-xs text-ink font-medium">
+                  Code: {item.caseData.code || item.caseData.id}
+                </span>
                 <Badge variant="draft">{item.schoolScope}</Badge>
               </div>
             </div>
