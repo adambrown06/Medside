@@ -2,6 +2,8 @@ import { useState } from "react";
 import { BrowserRouter, Link, Route, Routes, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { MedsideLogo } from "@/components/ui/MedsideLogo";
+import { CapabilityDiagram } from "@/components/landing/CapabilityDiagram";
+import { LandingFaq } from "@/components/landing/LandingFaq";
 import { api } from "@/lib/api";
 import { StudentLogin } from "@/pages/student/StudentLogin";
 import { StudentHub } from "@/pages/student/StudentHub";
@@ -37,7 +39,7 @@ function LandingPage() {
 
       <main className="mx-auto max-w-6xl flex-1 px-6 py-16 sm:px-10 sm:py-24 space-y-24">
         {/* Hero */}
-        <section className="reveal reveal-1 grid grid-cols-1 gap-14 lg:grid-cols-12 items-start">
+        <section className="reveal reveal-1 grid grid-cols-1 gap-12 lg:grid-cols-12 items-center">
           <div className="lg:col-span-7 space-y-6">
             <h1 className="type-display">
               Clinical reasoning, practiced at the bedside.
@@ -59,115 +61,23 @@ function LandingPage() {
             </div>
           </div>
 
-          <ol className="lg:col-span-5 border-t border-rule lg:border-t-0 lg:border-l lg:pl-10 divide-y divide-rule">
-            <li className="py-4 first:pt-0 flex items-baseline gap-4">
-              <span className="font-serif text-2xl text-accent w-8 shrink-0">01</span>
-              <div>
-                <p className="text-sm font-medium text-ink">Speak with a patient</p>
-                <p className="text-sm text-ink-muted mt-0.5">
-                  Practice real-time interviews and write a short clinical note.
-                </p>
-              </div>
-            </li>
-            <li className="py-4 flex items-baseline gap-4">
-              <span className="font-serif text-2xl text-accent w-8 shrink-0">02</span>
-              <div>
-                <p className="text-sm font-medium text-ink">Every quote checked</p>
-                <p className="text-sm text-ink-muted mt-0.5">
-                  Feedback ties directly to the student’s own words.
-                </p>
-              </div>
-            </li>
-            <li className="py-4 last:pb-0 flex items-baseline gap-4">
-              <span className="font-serif text-2xl text-accent w-8 shrink-0">03</span>
-              <div>
-                <p className="text-sm font-medium text-ink">Faculty decide</p>
-                <p className="text-sm text-ink-muted mt-0.5">
-                  Clinicians review and approve feedback before students see it.
-                </p>
-              </div>
-            </li>
-          </ol>
-        </section>
-
-        {/* Who We Are */}
-        <section className="reveal reveal-2 border-t border-rule pt-14 grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
-          <div className="lg:col-span-4">
-            <p className="type-label text-accent">Who we are</p>
-            <h2 className="type-heading mt-2">Built for medical education.</h2>
-          </div>
-          <div className="lg:col-span-8">
-            <p className="text-base leading-[1.75] text-ink-muted max-w-2xl">
-              Medside is a clinical training platform built for medical schools, clerkship
-              directors, and students. We make it simple for students to get more bedside
-              interviewing practice while keeping faculty fully in charge of assessment.
+          <div className="lg:col-span-5 border-t border-rule pt-6 lg:border-t-0 lg:border-l lg:pl-10 lg:pt-0 space-y-3">
+            <p className="type-label text-accent">Built for medical schools</p>
+            <p className="font-serif text-xl text-ink leading-snug">
+              On-demand standardized patient interviews with word-for-word evidence and full
+              faculty oversight.
             </p>
+            <a href="#faq" className="link-rule text-sm text-ink-muted hover:text-ink pt-1">
+              Read how it works ↓
+            </a>
           </div>
         </section>
 
-        {/* What We Do */}
-        <section className="reveal reveal-3 border-t border-rule pt-14 space-y-10">
-          <div>
-            <p className="type-label text-accent">What we do</p>
-            <h2 className="type-heading mt-2">Simple practice from interview to feedback.</h2>
-          </div>
+        {/* Colorful Capability Centerpiece */}
+        <CapabilityDiagram />
 
-          <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
-            <div className="space-y-2">
-              <h3 className="font-serif text-xl text-ink">On-demand voice patients</h3>
-              <p className="text-sm leading-relaxed text-ink-muted">
-                Students talk with realistic patient scenarios anytime, then summarize their
-                reasoning in a brief clinical note.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <h3 className="font-serif text-xl text-ink">Word-for-word evidence</h3>
-              <p className="text-sm leading-relaxed text-ink-muted">
-                Each checklist item points to the exact moment in the conversation or note so
-                nothing is guessed.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <h3 className="font-serif text-xl text-ink">Faculty-controlled release</h3>
-              <p className="text-sm leading-relaxed text-ink-muted">
-                Faculty review, edit, and add coaching notes before any feedback is shared with the
-                student.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Why Choose Medside */}
-        <section className="reveal reveal-4 border-t border-rule pt-14 space-y-10">
-          <div>
-            <p className="type-label text-accent">Why Medside</p>
-            <h2 className="type-heading mt-2">Designed for institutional trust.</h2>
-          </div>
-
-          <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
-            <div className="space-y-2">
-              <h3 className="font-serif text-xl text-ink">No black-box scoring</h3>
-              <p className="text-sm leading-relaxed text-ink-muted">
-                Every finding is backed by a direct quote from the encounter, with clear flags when
-                human judgment is needed.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <h3 className="font-serif text-xl text-ink">Respects faculty time</h3>
-              <p className="text-sm leading-relaxed text-ink-muted">
-                Reviews are organized around what needs attention so attending clinicians can finish
-                an encounter in minutes.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <h3 className="font-serif text-xl text-ink">Fits your curriculum</h3>
-              <p className="text-sm leading-relaxed text-ink-muted">
-                Schools author their own cases, set their own rubrics, and control student consent
-                from day one.
-              </p>
-            </div>
-          </div>
-        </section>
+        {/* Comprehensive SEO / GEO FAQ */}
+        <LandingFaq />
       </main>
 
       <footer className="mx-auto w-full max-w-6xl px-6 sm:px-10">
