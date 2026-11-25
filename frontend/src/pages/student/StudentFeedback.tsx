@@ -1,3 +1,4 @@
+import { rubricStatus } from "@/data/facultyQueue";
 import { Link, useParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -57,7 +58,7 @@ export function StudentFeedback() {
   const earned =
     review.earnedPoints ??
     encounter.items.filter(
-      (i) => i.aiStatus === "met" || review.decisions[i.id]?.action === "approved",
+      (i) => rubricStatus(i.aiStatus, review.decisions[i.id]) === "verified",
     ).length;
   const possible = review.possiblePoints ?? encounter.items.length;
   const pct = possible > 0 ? Math.round((earned / possible) * 100) : 0;
@@ -162,19 +163,9 @@ export function StudentFeedback() {
 
           <div className="divide-y divide-rule border-t border-b border-rule bg-paper-elevated">
             {encounter.items.map((item) => {
-              const decision = review.decisions[item.id];
-              const badgeVariant =
-                decision?.action === "overridden"
-                  ? "override"
-                  : item.aiStatus === "met" || decision?.action === "approved"
-                    ? "verified"
-                    : "triage";
-              const badgeLabel =
-                decision?.action === "overridden"
-                  ? `FACULTY ADJUSTED · ${decision.reason}`
-                  : item.aiStatus === "met"
-                    ? "VERIFIED"
-                    : "OPPORTUNITY";
+              const status = rubricStatus(item.aiStatus, review.decisions[item.id]);
+              const badgeVariant = status === "verified" ? "verified" : "triage";
+              const badgeLabel = status === "verified" ? "VERIFIED" : "OPPORTUNITY";
 
               return (
                 <div key={item.id} className="p-5 space-y-2">

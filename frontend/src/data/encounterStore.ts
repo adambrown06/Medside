@@ -1,4 +1,4 @@
-import { FACULTY_ENCOUNTERS, type FacultyEncounterRecord, type FacultyRubricItem } from "./facultyQueue";
+import { FACULTY_ENCOUNTERS, type FacultyEncounterRecord, type FacultyRubricItem, type RubricDecision } from "./facultyQueue";
 import type { DoorSheetCase } from "./studentCases";
 
 const ENCOUNTERS_KEY = "crs_encounters_v1";
@@ -29,7 +29,7 @@ export interface ReleasedReview {
   earnedPoints: number;
   possiblePoints: number;
   overallFeedback: string;
-  decisions: Record<string, { action: "approved" | "overridden"; reason?: string }>;
+  decisions: Record<string, RubricDecision>;
   transcriptPins: TimestampPin[];
   noteFeedback: Partial<Record<NoteSectionKey, NoteSectionFeedback>>;
 }

@@ -192,3 +192,24 @@ export const OVERRIDE_REASONS = [
   "Rubric unclear",
   "Clinically appropriate",
 ];
+
+export type RubricStatus = "verified" | "missing" | "flagged";
+export type RubricDecision = {
+  action: RubricStatus | "approved" | "overridden";
+  reason?: string;
+};
+
+/** Final status of a rubric item: faculty decision wins, otherwise the AI's call. */
+export function rubricStatus(
+  aiStatus: "met" | "partial" | "not_found" | "flagged",
+  dec?: RubricDecision,
+): RubricStatus {
+  if (dec) {
+    if (dec.action === "approved") return aiStatus === "met" ? "verified" : "missing";
+    if (dec.action === "overridden") return aiStatus === "met" ? "missing" : "verified";
+    return dec.action;
+  }
+  if (aiStatus === "met") return "verified";
+  if (aiStatus === "not_found") return "missing";
+  return "flagged";
+}

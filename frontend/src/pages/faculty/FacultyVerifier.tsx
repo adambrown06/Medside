@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SplitPane } from "@/components/ui/split-pane";
 import { AudioPlayer, formatTime } from "@/components/ui/audio-player";
-import { OVERRIDE_REASONS } from "@/data/facultyQueue";
+import { rubricStatus, type RubricDecision, type RubricStatus } from "@/data/facultyQueue";
 import {
   getEncounterById,
   releaseEncounterReview,
@@ -66,9 +66,8 @@ export function FacultyVerifier() {
   };
 
   const [decisions, setDecisions] = useState<
-    Record<string, { action: "approved" | "overridden"; reason?: string }>
+    Record<string, RubricDecision>
   >(() => encounter?.review?.decisions ?? {});
-  const [overridePickerOpen, setOverridePickerOpen] = useState(false);
   const [finalBand, setFinalBand] = useState(
     encounter?.review?.finalBand ?? encounter?.aiDraft.suggestedBand ?? "Proficient — Targeted Follow-Up",
   );
@@ -134,13 +133,6 @@ export function FacultyVerifier() {
     [items, transcript, timelineDurationSec],
   );
 
-  const agreementPct = useMemo(() => {
-    const decided = Object.values(decisions);
-    if (decided.length === 0) return null;
-    const agreed = decided.filter((d) => d.action === "approved").length;
-    return Math.round((agreed / decided.length) * 100);
-  }, [decisions]);
-
   if (!encounter) {
     return (
       <div className="min-h-screen bg-paper flex items-center justify-center px-5">
@@ -157,14 +149,13 @@ export function FacultyVerifier() {
     );
   }
 
-  const unresolvedFlags = items.filter((i) => i.aiStatus === "flagged" && !decisions[i.id]).length;
+  const unresolvedFlags = items.filter((i) => rubricStatus(i.aiStatus, decisions[i.id]) === "flagged").length;
   const noteCommentCount = Object.keys(noteFeedback).length;
 
   const handleSelectItem = (id: string) => {
     const item = items.find((i) => i.id === id);
     if (!item) return;
     setSelectedId(id);
-    setOverridePickerOpen(false);
     setPlaying(false);
     if (item.noteField) {
       setLeftTab("note");
@@ -174,17 +165,8 @@ export function FacultyVerifier() {
     }
   };
 
-  const handleApprove = () => {
-    setDecisions((prev) => ({ ...prev, [selectedId]: { action: "approved" } }));
-    setOverridePickerOpen(false);
-  };
-
-  const handleOverride = (reason: string) => {
-    setDecisions((prev) => ({
-      ...prev,
-      [selectedId]: { action: "overridden", reason },
-    }));
-    setOverridePickerOpen(false);
+  const handleSetStatus = (id: string, status: RubricStatus) => {
+    setDecisions((prev) => ({ ...prev, [id]: { action: status } }));
   };
 
   const handleSavePin = (turnIndex: number, timeSec: number) => {
@@ -219,15 +201,10 @@ export function FacultyVerifier() {
 
   const handleRelease = () => {
     if (unresolvedFlags > 0 || released) return;
-    const earnedPoints = items.reduce((sum, item) => {
-      const dec = decisions[item.id];
-      if (dec?.action === "overridden") {
-        return sum + (item.aiStatus === "met" ? 0 : 1);
-      }
-      if (item.aiStatus === "met" || dec?.action === "approved") return sum + 1;
-      if (item.aiStatus === "partial") return sum + 0.5;
-      return sum;
-    }, 0);
+    const earnedPoints = items.reduce(
+      (sum, item) => sum + (rubricStatus(item.aiStatus, decisions[item.id]) === "verified" ? 1 : 0),
+      0,
+    );
 
     releaseEncounterReview(encounter.id, {
       reviewedBy: facultyId,
@@ -277,9 +254,6 @@ export function FacultyVerifier() {
             <span className="hidden md:inline font-stamp text-[11px] text-ink-muted">
               REVIEWER: <strong className="text-ink">{facultyId}</strong>
             </span>
-            {agreementPct !== null && (
-              <span className="font-stamp text-xs text-accent">AGREEMENT: {agreementPct}%</span>
-            )}
             <Badge variant={released ? "verified" : "triage"}>
               {released ? "RELEASED TO STUDENT" : "AWAITING FACULTY RELEASE"}
             </Badge>
@@ -715,32 +689,18 @@ export function FacultyVerifier() {
               <div className="flex items-center justify-between">
                 <span className="type-label text-ink-muted">AI Review &amp; Faculty Adjudication</span>
                 <span className="font-stamp text-xs text-ink-muted">
-                  {Object.keys(decisions).length} / {items.length} REVIEWED
+                  {items.length - unresolvedFlags} / {items.length} REVIEWED
                 </span>
               </div>
 
               <div className="space-y-2.5">
                 {items.map((item) => {
                   const active = item.id === selectedId;
-                  const dec = decisions[item.id];
+                  const status = rubricStatus(item.aiStatus, decisions[item.id]);
                   const variant =
-                    dec?.action === "overridden"
-                      ? "override"
-                      : dec?.action === "approved"
-                        ? "verified"
-                        : item.aiStatus === "flagged" || item.aiStatus === "not_found"
-                          ? "triage"
-                          : "verified";
+                    status === "verified" ? "verified" : status === "missing" ? "override" : "triage";
                   const label =
-                    dec?.action === "overridden"
-                      ? `OVERRIDDEN · ${dec.reason}`
-                      : dec?.action === "approved"
-                        ? "APPROVED"
-                        : item.aiStatus === "flagged"
-                          ? "FLAGGED · DECIDE"
-                          : item.aiStatus === "not_found"
-                            ? "NOT FOUND"
-                            : "AI VERIFIED";
+                    status === "verified" ? "VERIFIED" : status === "missing" ? "MISSING" : "FLAGGED � DECIDE";
 
                   return (
                     <button
@@ -770,42 +730,28 @@ export function FacultyVerifier() {
 
               {/* Adjudication & Release Controls */}
               <div className="border-t border-rule pt-3 space-y-3">
-                {!released && (
-                  <>
+                {!released && selectedItem && (
+                  <div className="space-y-1.5">
+                    <p className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                      Rate selected criterion
+                    </p>
                     <div className="flex items-center gap-2">
-                      <Button size="sm" variant="primary" className="flex-1" onClick={handleApprove}>
-                        Approve AI Finding
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        className="flex-1"
-                        onClick={() => setOverridePickerOpen((o) => !o)}
-                      >
-                        Override
-                      </Button>
+                      {(["missing", "verified", "flagged"] as const).map((s) => {
+                        const current = rubricStatus(selectedItem.aiStatus, decisions[selectedItem.id]);
+                        return (
+                          <Button
+                            key={s}
+                            size="sm"
+                            variant={current === s ? "primary" : "secondary"}
+                            className="flex-1 capitalize"
+                            onClick={() => handleSetStatus(selectedItem.id, s)}
+                          >
+                            {s}
+                          </Button>
+                        );
+                      })}
                     </div>
-
-                    {overridePickerOpen && (
-                      <div className="border border-rule bg-paper-recessed/60 p-3 space-y-2">
-                        <p className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
-                          Select override reason (logged for AI calibration):
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {OVERRIDE_REASONS.map((r) => (
-                            <Button
-                              key={r}
-                              size="sm"
-                              variant="secondary"
-                              onClick={() => handleOverride(r)}
-                            >
-                              {r}
-                            </Button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </>
+                  </div>
                 )}
 
                 <div className="border-t border-rule pt-3 space-y-2">
