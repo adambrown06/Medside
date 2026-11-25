@@ -137,8 +137,12 @@ export function submitStudentEncounter(params: {
     const empathyTurn = studentTurns.find((t) =>
       /sorry|hard to hear|understand|frighten|overwhelm|take a moment|pause|worried/i.test(t.text),
     );
-    const supportTurn = studentTurns.find((t) =>
-      /support|daughter|family|someone with you|next step|together/i.test(t.text),
+    const supportTurn = studentTurns.find(
+      (t) =>
+        !/won't make|will not make|going to die/i.test(t.text) &&
+        /(\b(who|anyone|someone)\b.*\b(support|with you|at home|help|call)\b|\b(support system|support at home|next steps?|follow[- ]?up|plan together|who can we call|bring someone)\b)/i.test(
+          t.text,
+        ),
     );
     items = [
       {

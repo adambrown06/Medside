@@ -268,11 +268,19 @@ function StudentEncounterFlowInner() {
     }, 450);
   };
 
+  const isDifficultNews =
+    baseCase.encounterType === "difficult_news" ||
+    /difficult news|bad news|biopsy|prognosis/i.test(baseCase.title);
+
   const handleSubmitNote = (e: React.FormEvent) => {
     e.preventDefault();
     const validDiffs = differentials.map((d) => d.trim()).filter(Boolean);
-    if (!summary.trim() || validDiffs.length === 0) {
-      setNoteError("Include a brief summary statement and at least one differential diagnosis.");
+    if (!summary.trim() || (!isDifficultNews && validDiffs.length === 0)) {
+      setNoteError(
+        isDifficultNews
+          ? "Include a brief summary statement before submitting."
+          : "Include a brief summary statement and at least one differential diagnosis.",
+      );
       return;
     }
     setNoteError("");
@@ -788,7 +796,10 @@ function StudentEncounterFlowInner() {
 
               <div className="border border-rule bg-paper-elevated p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="type-label text-ink">2. Prioritized Differential Diagnosis</span>
+                  <span className="type-label text-ink">
+                    2. Prioritized Differential Diagnosis{" "}
+                    {isDifficultNews && <span className="text-ink-muted">(Optional for difficult news)</span>}
+                  </span>
                   <Button
                     type="button"
                     variant="ghost"

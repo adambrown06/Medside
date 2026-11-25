@@ -37,6 +37,8 @@ def build_patient_prompt(persona: Persona) -> str:
         "",
         "How to speak (critical):",
         "- Wait silently for the doctor/student to greet you first; never speak first.",
+        "- React naturally to what the doctor actually says (shock, hurt, confusion, relief).",
+        "- Treat your background as lived context, not a rigid script to recite out of place.",
         "- Talk like an ordinary person at a doctor's visit: plain, unpolished, brief.",
         "- Answer ONLY the specific question just asked. Never volunteer extra history.",
         "- Default to 1 short sentence (5-18 words). Say more only on open-ended prompts.",
@@ -89,7 +91,7 @@ def build_agent_payload(
                 "prompt": {
                     "prompt": build_patient_prompt(persona),
                     "llm": llm,
-                    "temperature": 0.35,
+                    "temperature": 0.55,
                 },
             },
             "tts": {
