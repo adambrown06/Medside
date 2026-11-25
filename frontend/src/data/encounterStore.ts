@@ -36,6 +36,8 @@ export interface ReleasedReview {
 
 export interface StoredEncounter extends FacultyEncounterRecord {
   status: "in_review" | "released";
+  audioDataUrl?: string;
+  suggestedGrade?: string;
   review?: ReleasedReview;
 }
 
@@ -82,6 +84,11 @@ export function getStudentEncounters(studentId: string): StoredEncounter[] {
   );
 }
 
+export function deleteEncounter(id: string): void {
+  const next = getAllEncounters().filter((e) => e.id !== id);
+  writeEncounters(next);
+}
+
 /**
  * Creates a submitted encounter with an automatic deterministic AI Pre-Grade draft
  * grounded strictly in verbatim quotes from the student's actual turns and note.
@@ -97,8 +104,9 @@ export function submitStudentEncounter(params: {
     tests: string[];
     uncertainty: string;
   };
+  audioDataUrl?: string;
 }): StoredEncounter {
-  const { studentId, cohort, caseData, turns, note } = params;
+  const { studentId, cohort, caseData, turns, note, audioDataUrl } = params;
 
   // Build non-overlapping turn intervals so slider matches transcript end exactly
   const transcript = turns.map((t, idx) => {
@@ -264,12 +272,23 @@ export function submitStudentEncounter(params: {
   }
 
   const metCount = items.filter((i) => i.aiStatus === "met").length;
-  const suggestedBand =
-    metCount === items.length
-      ? "Proficient — Strong Reasoning"
-      : metCount >= 3
-        ? "Proficient — Targeted Follow-Up"
-        : "Developing — Review Interview Breadth";
+  const hasFlagged = items.some((i) => i.aiStatus === "flagged");
+  const ratio = items.length > 0 ? metCount / items.length : 0;
+
+  let suggestedBand = "Needs Guided Remediation";
+  let suggestedGrade = "Needs Remediation";
+  if (!hasFlagged && ratio >= 1.0) {
+    suggestedBand = "Distinction";
+    suggestedGrade = "Honors · Distinction";
+  } else if (!hasFlagged && ratio >= 0.75) {
+    suggestedBand = "Proficient — Targeted Follow-Up";
+    suggestedGrade = "Pass · Proficient";
+  } else if (ratio >= 0.5) {
+    suggestedBand = isDifficultNews
+      ? "Developing — Review Emotional Pacing"
+      : "Developing — Review Interview Breadth";
+    suggestedGrade = "Borderline · Developing";
+  }
 
   const record: StoredEncounter = {
     id: `enc-${Date.now().toString().slice(-5)}`,
@@ -281,14 +300,16 @@ export function submitStudentEncounter(params: {
     estMinutes: 2,
     durationSec,
     status: "in_review",
+    audioDataUrl,
+    suggestedGrade,
     aiDraft: {
       label: "AI-GENERATED PRE-GRADE · AWAITING FACULTY REVIEW",
       suggestedBand,
-      transcriptSummary: `${studentId} completed ${studentTurns.length} interview turns with ${caseData.patient.name} (${caseData.title}) and submitted a structured note listing ${note.differential.length} differential diagnosis item(s). ${metCount} of ${items.length} rubric criteria were matched verbatim.`,
+      transcriptSummary: `${studentId} completed ${studentTurns.length} interview turns with ${caseData.patient.name} (${caseData.title}) and submitted a structured note. ${metCount} of ${items.length} rubric criteria were matched verbatim.`,
       overallFeedback:
-        metCount === items.length
-          ? "Clear, structured clinical interview with verified history gathering, empathetic communication, and coherent diagnostic reasoning in your post-encounter note."
-          : "Solid foundational interview and structured note. Review any flagged or missed rubric items below for targeted communication and history-taking refinements.",
+        ratio >= 0.75 && !hasFlagged
+          ? "Clear, structured clinical interview with verified history gathering, empathetic communication, and coherent reasoning in your post-encounter note."
+          : "Significant gaps were identified in this encounter. Review the flagged and missed rubric items below before releasing feedback.",
     },
     transcript,
     note,

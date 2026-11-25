@@ -36,7 +36,7 @@ export function FacultyVerifier() {
   const [selectedId, setSelectedId] = useState(encounter?.items[0]?.id ?? "");
   const [audioSec, setAudioSec] = useState(encounter?.items[0]?.timeSec ?? 0);
   const [playing, setPlaying] = useState(false);
-  const [audioSrc, setAudioSrc] = useState<string | null>(null);
+  const [audioSrc, setAudioSrc] = useState<string | null>(encounter?.audioDataUrl ?? null);
   const [audioPurged, setAudioPurged] = useState(false);
 
   // Fetch recorded ElevenLabs audio from backend if available
@@ -72,7 +72,9 @@ export function FacultyVerifier() {
   const [finalBand, setFinalBand] = useState(
     encounter?.review?.finalBand ?? encounter?.aiDraft.suggestedBand ?? "Proficient — Targeted Follow-Up",
   );
-  const [gradeLabel, setGradeLabel] = useState(encounter?.review?.gradeLabel ?? "Pass · Proficient");
+  const [gradeLabel, setGradeLabel] = useState(
+    encounter?.review?.gradeLabel ?? encounter?.suggestedGrade ?? "Pass · Proficient",
+  );
   const [feedbackDraft, setFeedbackDraft] = useState(
     encounter?.review?.overallFeedback ?? encounter?.aiDraft.overallFeedback ?? "",
   );

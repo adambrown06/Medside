@@ -3,7 +3,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MedsideLogo } from "@/components/ui/MedsideLogo";
-import { getReleasedEncounters, getUngradedEncounters } from "@/data/encounterStore";
+import {
+  deleteEncounter,
+  getReleasedEncounters,
+  getUngradedEncounters,
+} from "@/data/encounterStore";
 
 export function FacultyQueue() {
   const navigate = useNavigate();
@@ -11,6 +15,7 @@ export function FacultyQueue() {
 
   const [view, setView] = useState<"ungraded" | "released">("ungraded");
   const [caseFilter, setCaseFilter] = useState("ALL");
+  const [, setRefresh] = useState(0);
 
   const ungraded = getUngradedEncounters();
   const released = getReleasedEncounters();
@@ -203,13 +208,23 @@ export function FacultyQueue() {
                     <p className="font-stamp text-[11px] text-ink-muted">~{enc.estMinutes} MIN</p>
                   </div>
 
-                  <div className="md:col-span-2 flex md:justify-end">
+                  <div className="md:col-span-2 flex md:justify-end items-center gap-2">
                     <Button
                       variant={enc.status === "released" ? "secondary" : "primary"}
                       size="sm"
                       onClick={() => navigate(`/faculty/review/${enc.id}`)}
                     >
                       {enc.status === "released" ? "View Record" : "Verify & Release"}
+                    </Button>
+                    <Button
+                      variant="safety"
+                      size="sm"
+                      onClick={() => {
+                        deleteEncounter(enc.id);
+                        setRefresh((r) => r + 1);
+                      }}
+                    >
+                      Delete
                     </Button>
                   </div>
                 </div>

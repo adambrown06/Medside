@@ -67,3 +67,8 @@ export function saveFacultyCase(record: FacultyCaseMetadata): void {
   const existing = loadCustomCases().filter((c) => c.caseData.id !== record.caseData.id);
   localStorage.setItem(STORAGE_KEY, JSON.stringify([record, ...existing]));
 }
+
+export function deleteFacultyCase(caseId: string): void {
+  const existing = loadCustomCases().filter((c) => c.caseData.id !== caseId);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+}

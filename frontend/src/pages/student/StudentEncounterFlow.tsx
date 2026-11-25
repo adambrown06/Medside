@@ -69,10 +69,8 @@ function StudentEncounterFlowInner() {
   const [supportOpen, setSupportOpen] = useState(false);
   const [chartDrawerOpen, setChartDrawerOpen] = useState(false);
 
-  // Stage 1: Consent (3 independent choices; optional ones default OFF)
+  // Stage 1: Single overall consent
   const [consentPractice, setConsentPractice] = useState(false);
-  const [consentResearch, setConsentResearch] = useState(false);
-  const [consentLicensing, setConsentLicensing] = useState(false);
   const [textOnlyMode, setTextOnlyMode] = useState(false);
   const [consentError, setConsentError] = useState("");
 
@@ -84,6 +82,9 @@ function StudentEncounterFlowInner() {
   const [voiceConnecting, setVoiceConnecting] = useState(false);
   const [voiceSessionId, setVoiceSessionId] = useState<string | null>(null);
   const [micLevel, setMicLevel] = useState(0);
+  const [audioDataUrl, setAudioDataUrl] = useState<string | undefined>(undefined);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   const [draftInput, setDraftInput] = useState("");
   const [turns, setTurns] = useState<TranscriptTurn[]>([]);
   const [submittedEncounterId, setSubmittedEncounterId] = useState<string | null>(null);
@@ -187,15 +188,34 @@ function StudentEncounterFlowInner() {
     setVoiceConnecting(true);
     try {
       const preflightStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      // Release the preflight stream immediately so ElevenLabs owns the mic exclusively
-      preflightStream.getTracks().forEach((t) => t.stop());
+      // Start local MediaRecorder so faculty can play back the encounter audio
+      try {
+        audioChunksRef.current = [];
+        const recorder = new MediaRecorder(preflightStream);
+        recorder.ondataavailable = (ev) => {
+          if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+        };
+        recorder.onstop = () => {
+          const blob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            if (typeof reader.result === "string") setAudioDataUrl(reader.result);
+          };
+          reader.readAsDataURL(blob);
+          preflightStream.getTracks().forEach((t) => t.stop());
+        };
+        recorder.start(1000);
+        mediaRecorderRef.current = recorder;
+      } catch {
+        preflightStream.getTracks().forEach((t) => t.stop());
+      }
       const { session_id, signed_url } = await api.createVoiceSession(
         baseCase.id,
         {
           version: "v1",
           practice: consentPractice,
-          research: consentResearch,
-          licensing: consentLicensing,
+          research: false,
+          licensing: false,
         },
         {
           case_id: baseCase.id,
@@ -236,6 +256,13 @@ function StudentEncounterFlowInner() {
   };
 
   const endLiveVoice = async () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      try {
+        mediaRecorderRef.current.stop();
+      } catch {
+        // ignore
+      }
+    }
     if (conversation.status === "connected") {
       try {
         await conversation.endSession();
@@ -301,6 +328,7 @@ function StudentEncounterFlowInner() {
       caseData: baseCase,
       turns: turns.map((t) => ({ speaker: t.speaker, timeSec: t.timeSec, text: t.text })),
       note: notePayload,
+      audioDataUrl,
     });
     // Also persist to backend DB & run live Claude pre-grading when backend session is active
     void api
@@ -309,8 +337,8 @@ function StudentEncounterFlowInner() {
         consent: {
           version: "v1",
           practice: consentPractice,
-          research: consentResearch,
-          licensing: consentLicensing,
+          research: false,
+          licensing: false,
         },
         turns: turns.map((t, index) => ({
           index,
@@ -494,16 +522,16 @@ function StudentEncounterFlowInner() {
               </div>
             </div>
 
-            {/* Consent & Audio Disclosure */}
+            {/* Single Overall Consent */}
             <div className="border border-rule bg-paper-elevated p-6 space-y-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="type-label text-ink">Consent &amp; Audio Disclosure</p>
+                <p className="type-label text-ink">Consent</p>
                 <span className="font-stamp text-[11px] text-ink-muted">
-                  AUDIO IS PURGEABLE · NEVER TONE-SCORED
+                  Faculty can purge audio at any time
                 </span>
               </div>
 
-              <div className="space-y-2.5 text-sm">
+              <div className="text-sm">
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
                     type="checkbox"
@@ -512,42 +540,13 @@ function StudentEncounterFlowInner() {
                     className="mt-1 accent-accent"
                   />
                   <span>
-                    <strong className="font-medium text-ink">Practice session (required):</strong>{" "}
+                    <strong className="font-medium text-ink">
+                      I consent to sharing my encounter data and audio for faculty review:
+                    </strong>{" "}
                     <span className="text-ink-muted">
-                      Record my transcript and controlled verification audio so faculty can review
-                      my encounter and release formative feedback.
+                      Your transcript, post-encounter note, and audio recording are saved for
+                      faculty review and educational use, and can be purged at any time by faculty.
                     </span>
-                  </span>
-                </label>
-
-                <label className="flex items-start gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={consentResearch}
-                    onChange={(e) => setConsentResearch(e.target.checked)}
-                    className="mt-1 accent-accent"
-                  />
-                  <span className="text-ink-muted">
-                    <strong className="font-medium text-ink">
-                      De-identified educational research (optional):
-                    </strong>{" "}
-                    Allow my de-identified encounter to help measure scoring reliability. Declining
-                    gives identical access to practice.
-                  </span>
-                </label>
-
-                <label className="flex items-start gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={consentLicensing}
-                    onChange={(e) => setConsentLicensing(e.target.checked)}
-                    className="mt-1 accent-accent"
-                  />
-                  <span className="text-ink-muted">
-                    <strong className="font-medium text-ink">
-                      De-identified dataset contribution (optional):
-                    </strong>{" "}
-                    Permit future de-identified educational licensing after institutional approval.
                   </span>
                 </label>
               </div>
@@ -898,11 +897,8 @@ function StudentEncounterFlowInner() {
               <dd className="text-right text-ink">{turns.length}</dd>
               <dt className="text-ink-muted">INTERVIEW DURATION</dt>
               <dd className="text-right text-ink">{formatTime(elapsedSec)}</dd>
-              <dt className="text-ink-muted">CONSENT PREFERENCES</dt>
-              <dd className="text-right text-ink">
-                Practice{consentResearch ? " · Research" : ""}
-                {consentLicensing ? " · Licensing" : ""}
-              </dd>
+              <dt className="text-ink-muted">CONSENT</dt>
+              <dd className="text-right text-ink">Faculty review &amp; audio</dd>
             </dl>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">

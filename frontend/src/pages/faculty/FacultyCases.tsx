@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MedsideLogo } from "@/components/ui/MedsideLogo";
 import {
+  deleteFacultyCase,
   generateCaseCode,
   getAllFacultyCases,
   saveFacultyCase,
@@ -624,6 +625,18 @@ export function FacultyCases() {
                   Code: {item.caseData.code || item.caseData.id}
                 </span>
                 <Badge variant="draft">{item.schoolScope}</Badge>
+                {item.schoolScope === "School & Platform" && (
+                  <Button
+                    variant="safety"
+                    size="sm"
+                    onClick={() => {
+                      deleteFacultyCase(item.caseData.id);
+                      setCases(getAllFacultyCases());
+                    }}
+                  >
+                    Delete
+                  </Button>
+                )}
               </div>
             </div>
           ))}

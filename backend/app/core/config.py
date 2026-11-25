@@ -18,8 +18,8 @@ class Settings(BaseSettings):
     elevenlabs_api_key: str = ""
     elevenlabs_voice_id: str = "JBFqnCBsd6RMkjVDRZzb"
     elevenlabs_llm: str = "gemini-2.0-flash"
-    voice_record_audio: bool = True  # discardable, never fed to tone scoring
-    voice_retention_days: int = 7
+    voice_record_audio: bool = True  # toggleable; never fed to tone scoring
+    voice_retention_days: int = -1  # -1 = retain until faculty purges
     database_url: str = "sqlite:///crs.db"
     content_dir: Path = ROOT / "content"
     allow_human_sessions: bool = False  # turn on only after consent/IRB is settled
