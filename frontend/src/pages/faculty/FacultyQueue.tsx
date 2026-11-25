@@ -14,18 +14,22 @@ export function FacultyQueue() {
   const facultyId = sessionStorage.getItem("crs_faculty_id") || "Dr. Elena Vance, MD";
 
   const [view, setView] = useState<"ungraded" | "released">("ungraded");
-  const [caseFilter, setCaseFilter] = useState("ALL");
+  const [query, setQuery] = useState("");
   const [, setRefresh] = useState(0);
 
   const ungraded = getUngradedEncounters();
   const released = getReleasedEncounters();
   const activeList = view === "ungraded" ? ungraded : released;
 
-  const caseTitles = ["ALL", ...Array.from(new Set(activeList.map((e) => e.caseTitle)))];
-  const filtered =
-    caseFilter === "ALL"
-      ? activeList
-      : activeList.filter((e) => e.caseTitle === caseFilter);
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? activeList.filter((e) =>
+        [e.caseTitle, e.studentId, e.cohort, e.patientLabel]
+          .join(" ")
+          .toLowerCase()
+          .includes(q),
+      )
+    : activeList;
 
   const totalFlagged = ungraded.reduce(
     (sum, e) => sum + e.items.filter((i) => i.aiStatus === "flagged").length,
@@ -114,7 +118,6 @@ export function FacultyQueue() {
               variant={view === "ungraded" ? "primary" : "secondary"}
               onClick={() => {
                 setView("ungraded");
-                setCaseFilter("ALL");
               }}
             >
               Ungraded Queue ({ungraded.length})
@@ -124,25 +127,20 @@ export function FacultyQueue() {
               variant={view === "released" ? "primary" : "secondary"}
               onClick={() => {
                 setView("released");
-                setCaseFilter("ALL");
               }}
             >
               Released Archive ({released.length})
             </Button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {caseTitles.map((title) => (
-              <Button
-                key={title}
-                size="sm"
-                variant={caseFilter === title ? "primary" : "ghost"}
-                onClick={() => setCaseFilter(title)}
-              >
-                {title === "ALL" ? "All Cases" : title}
-              </Button>
-            ))}
-          </div>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search Cases"
+            aria-label="Search Cases"
+            className="h-9 w-full sm:w-64 border border-rule bg-paper-elevated px-3 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent"
+          />
         </div>
 
         {/* Queue List */}
@@ -150,7 +148,9 @@ export function FacultyQueue() {
           <div className="border border-rule bg-paper-elevated p-10 text-center space-y-2">
             <p className="type-label text-ink-muted">Queue Clear</p>
             <p className="font-serif text-xl text-ink">
-              {view === "ungraded"
+              {q
+                ? "No matching cases."
+                : view === "ungraded"
                 ? "All submitted student encounters have been reviewed and released."
                 : "No released encounters yet."}
             </p>
@@ -214,7 +214,7 @@ export function FacultyQueue() {
                       size="sm"
                       onClick={() => navigate(`/faculty/review/${enc.id}`)}
                     >
-                      {enc.status === "released" ? "View Record" : "Verify & Release"}
+                      {enc.status === "released" ? "View Record" : "Verify"}
                     </Button>
                     <Button
                       variant="safety"
