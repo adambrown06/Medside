@@ -197,6 +197,7 @@ export type RubricStatus = "verified" | "missing" | "flagged";
 export type RubricDecision = {
   action: RubricStatus | "approved" | "overridden";
   reason?: string;
+  note?: string;
 };
 
 /** Final status of a rubric item: faculty decision wins, otherwise the AI's call. */

@@ -32,6 +32,7 @@ export interface ReleasedReview {
   decisions: Record<string, RubricDecision>;
   transcriptPins: TimestampPin[];
   noteFeedback: Partial<Record<NoteSectionKey, NoteSectionFeedback>>;
+  aiCalibrationFeedback?: string;
 }
 
 export interface StoredEncounter extends FacultyEncounterRecord {

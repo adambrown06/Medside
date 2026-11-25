@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SplitPane } from "@/components/ui/split-pane";
 import { AudioPlayer, formatTime } from "@/components/ui/audio-player";
-import { rubricStatus, type RubricDecision, type RubricStatus } from "@/data/facultyQueue";
+import { OVERRIDE_REASONS, rubricStatus, type RubricDecision, type RubricStatus } from "@/data/facultyQueue";
 import {
   getEncounterById,
   releaseEncounterReview,
@@ -68,6 +68,10 @@ export function FacultyVerifier() {
   const [decisions, setDecisions] = useState<
     Record<string, RubricDecision>
   >(() => encounter?.review?.decisions ?? {});
+  const [aiFeedbackOpen, setAiFeedbackOpen] = useState(false);
+  const [aiCalibrationFeedback, setAiCalibrationFeedback] = useState(
+    encounter?.review?.aiCalibrationFeedback ?? "",
+  );
   const [finalBand, setFinalBand] = useState(
     encounter?.review?.finalBand ?? encounter?.aiDraft.suggestedBand ?? "Proficient — Targeted Follow-Up",
   );
@@ -156,6 +160,7 @@ export function FacultyVerifier() {
     const item = items.find((i) => i.id === id);
     if (!item) return;
     setSelectedId(id);
+    setAiFeedbackOpen(false);
     setPlaying(false);
     if (item.noteField) {
       setLeftTab("note");
@@ -166,7 +171,38 @@ export function FacultyVerifier() {
   };
 
   const handleSetStatus = (id: string, status: RubricStatus) => {
-    setDecisions((prev) => ({ ...prev, [id]: { action: status } }));
+    const item = items.find((i) => i.id === id);
+    const aiInitial = item ? rubricStatus(item.aiStatus) : status;
+    setDecisions((prev) => ({
+      ...prev,
+      [id]: { ...prev[id], action: status },
+    }));
+    if (status !== aiInitial) {
+      setAiFeedbackOpen(true);
+    }
+  };
+
+  const handleSetAiReason = (id: string, reason: string) => {
+    const item = items.find((i) => i.id === id);
+    setDecisions((prev) => {
+      const currentAction = prev[id]?.action ?? (item ? rubricStatus(item.aiStatus) : "verified");
+      const nextReason = prev[id]?.reason === reason ? undefined : reason;
+      return {
+        ...prev,
+        [id]: { ...prev[id], action: currentAction, reason: nextReason },
+      };
+    });
+  };
+
+  const handleSetAiNote = (id: string, note: string) => {
+    const item = items.find((i) => i.id === id);
+    setDecisions((prev) => {
+      const currentAction = prev[id]?.action ?? (item ? rubricStatus(item.aiStatus) : "verified");
+      return {
+        ...prev,
+        [id]: { ...prev[id], action: currentAction, note },
+      };
+    });
   };
 
   const handleSavePin = (turnIndex: number, timeSec: number) => {
@@ -217,6 +253,7 @@ export function FacultyVerifier() {
       decisions,
       transcriptPins: pins,
       noteFeedback,
+      aiCalibrationFeedback: aiCalibrationFeedback.trim() || undefined,
     });
     void api
       .releaseReview(encounter.id, {
@@ -731,10 +768,21 @@ export function FacultyVerifier() {
               {/* Adjudication & Release Controls */}
               <div className="border-t border-rule pt-3 space-y-3">
                 {!released && selectedItem && (
-                  <div className="space-y-1.5">
-                    <p className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
-                      Rate selected criterion
-                    </p>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <p className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                        Rate selected criterion
+                      </p>
+                      <Button
+                        size="sm"
+                        variant={aiFeedbackOpen || decisions[selectedItem.id]?.reason ? "secondary" : "ghost"}
+                        onClick={() => setAiFeedbackOpen((o) => !o)}
+                      >
+                        {decisions[selectedItem.id]?.reason
+                          ? `AI Feedback · ${decisions[selectedItem.id]?.reason}`
+                          : "AI Feedback"}
+                      </Button>
+                    </div>
                     <div className="flex items-center gap-2">
                       {(["missing", "verified", "flagged"] as const).map((s) => {
                         const current = rubricStatus(selectedItem.aiStatus, decisions[selectedItem.id]);
@@ -751,6 +799,57 @@ export function FacultyVerifier() {
                         );
                       })}
                     </div>
+
+                    {aiFeedbackOpen && (
+                      <div className="border border-rule bg-paper-recessed/60 p-3 space-y-2">
+                        <p className="text-[11px] text-ink-muted">
+                          Used to measure AI-reviewer agreement and improve automated grading.
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {OVERRIDE_REASONS.map((r) => (
+                            <Button
+                              key={r}
+                              size="sm"
+                              variant={
+                                decisions[selectedItem.id]?.reason === r ? "primary" : "secondary"
+                              }
+                              onClick={() => handleSetAiReason(selectedItem.id, r)}
+                            >
+                              {r}
+                            </Button>
+                          ))}
+                        </div>
+                        <input
+                          type="text"
+                          value={decisions[selectedItem.id]?.note ?? ""}
+                          onChange={(e) => handleSetAiNote(selectedItem.id, e.target.value)}
+                          placeholder="Optional note on why you changed this..."
+                          className="w-full h-8 border border-rule bg-paper-elevated px-2.5 text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {!released && (
+                  <div className="border-t border-rule pt-3 space-y-1.5">
+                    <label
+                      htmlFor="ai-calibration-feedback"
+                      className="block font-stamp text-[10px] uppercase tracking-wider text-ink-muted"
+                    >
+                      Optional: AI Grading Feedback
+                    </label>
+                    <p className="text-[11px] text-ink-muted">
+                      Helps measure AI-reviewer agreement and improve automated grading.
+                    </p>
+                    <textarea
+                      id="ai-calibration-feedback"
+                      rows={2}
+                      value={aiCalibrationFeedback}
+                      onChange={(e) => setAiCalibrationFeedback(e.target.value)}
+                      placeholder="Anything the AI missed or got right? (optional)"
+                      className="w-full border border-rule bg-paper-elevated p-2 text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent"
+                    />
                   </div>
                 )}
 
