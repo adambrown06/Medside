@@ -69,6 +69,7 @@ function StudentEncounterFlowInner() {
   const [supportOpen, setSupportOpen] = useState(false);
   const [chartDrawerOpen, setChartDrawerOpen] = useState(false);
   const [doorSheetOpen, setDoorSheetOpen] = useState(false);
+  const [patientMuted, setPatientMuted] = useState(false);
 
   // Stage 1: Single overall consent
   const [consentPractice, setConsentPractice] = useState(false);
@@ -283,8 +284,14 @@ function StudentEncounterFlowInner() {
       { speaker: "STUDENT", timeSec: studentSec, time: formatTime(studentSec), text: cleaned },
     ]);
     setDraftInput("");
-    setVoiceState("speaking");
 
+    if (conversation.status === "connected") {
+      setVoiceState("speaking");
+      conversation.sendUserMessage(cleaned);
+      return;
+    }
+
+    setVoiceState("speaking");
     window.setTimeout(() => {
       const reply = generatePatientReply(baseCase, cleaned);
       const patientSec = studentSec + 18;
@@ -601,6 +608,19 @@ function StudentEncounterFlowInner() {
                   onClick={() => setChartDrawerOpen((o) => !o)}
                 >
                   {chartDrawerOpen ? "Hide Chart" : "View Chart"}
+                </Button>
+                <Button
+                  variant={patientMuted ? "primary" : "secondary"}
+                  size="sm"
+                  onClick={() => {
+                    const next = !patientMuted;
+                    setPatientMuted(next);
+                    if (conversation.status === "connected") {
+                      conversation.setVolume({ volume: next ? 0 : 1 });
+                    }
+                  }}
+                >
+                  {patientMuted ? "Unmute Patient" : "Mute Patient"}
                 </Button>
                 <Button
                   variant="secondary"
