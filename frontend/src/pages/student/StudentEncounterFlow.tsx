@@ -600,27 +600,7 @@ function StudentEncounterFlowInner() {
                   size="sm"
                   onClick={() => setDoorSheetOpen((o) => !o)}
                 >
-                  {doorSheetOpen ? "Put Down Door Sheet" : "Door Sheet"}
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setChartDrawerOpen((o) => !o)}
-                >
-                  {chartDrawerOpen ? "Hide Chart" : "View Chart"}
-                </Button>
-                <Button
-                  variant={patientMuted ? "primary" : "secondary"}
-                  size="sm"
-                  onClick={() => {
-                    const next = !patientMuted;
-                    setPatientMuted(next);
-                    if (conversation.status === "connected") {
-                      conversation.setVolume({ volume: next ? 0 : 1 });
-                    }
-                  }}
-                >
-                  {patientMuted ? "Unmute Patient" : "Mute Patient"}
+                  {doorSheetOpen ? "Hide Chart" : "View Chart"}
                 </Button>
                 <Button
                   variant="secondary"
@@ -800,15 +780,30 @@ function StudentEncounterFlowInner() {
                       </span>
                     )}
                   </div>
-                  {conversation.status !== "connected" && !voiceConnecting && (
+                  <div className="flex items-center gap-2">
                     <Button
+                      variant={patientMuted ? "primary" : "secondary"}
                       size="sm"
-                      variant="secondary"
-                      onClick={() => void startEncounter(false)}
+                      onClick={() => {
+                        const next = !patientMuted;
+                        setPatientMuted(next);
+                        if (conversation.status === "connected") {
+                          conversation.setVolume({ volume: next ? 0 : 1 });
+                        }
+                      }}
                     >
-                      Reconnect Voice
+                      {patientMuted ? "Unmute Patient" : "Mute Patient"}
                     </Button>
-                  )}
+                    {conversation.status !== "connected" && !voiceConnecting && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void startEncounter(false)}
+                      >
+                        Reconnect Voice
+                      </Button>
+                    )}
+                  </div>
                 </div>
                 <VoiceTrace
                   state={voiceState}
