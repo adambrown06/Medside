@@ -255,12 +255,26 @@ export const CUSTOMIZER_OPTIONS = {
   ],
 };
 
+const FALLBACK_REPLIES = [
+  "I'm not really sure about that—mostly I'm just worried about what's going on.",
+  "Honestly, I haven't paid close attention to that part.",
+  "Could you ask that a different way? I want to make sure I'm answering what you need.",
+  "Nothing really stands out there, just what's been bothering me today.",
+];
+
+let fallbackIdx = 0;
+
 export function generatePatientReply(caseData: DoorSheetCase, studentText: string): string {
-  const lower = studentText.toLowerCase();
+  const lower = studentText.toLowerCase().trim();
+  if (/\b(hello|hi|hey|good morning|good afternoon|good evening|how are you|nice to meet)\b/.test(lower)) {
+    return `Hi, thanks for seeing me. I'm ${caseData.patient.name}.`;
+  }
   for (const candidate of caseData.sampleReplies) {
     if (candidate.keywords.some((kw) => lower.includes(kw))) {
       return candidate.reply;
     }
   }
-  return "I’m not completely sure about that part—could you ask me in another way? What’s been bothering me most is what I mentioned earlier.";
+  const reply = FALLBACK_REPLIES[fallbackIdx % FALLBACK_REPLIES.length];
+  fallbackIdx += 1;
+  return reply;
 }
