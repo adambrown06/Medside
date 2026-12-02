@@ -68,6 +68,7 @@ function StudentEncounterFlowInner() {
   const [stage, setStage] = useState<Stage>("door");
   const [supportOpen, setSupportOpen] = useState(false);
   const [chartDrawerOpen, setChartDrawerOpen] = useState(false);
+  const [doorSheetOpen, setDoorSheetOpen] = useState(false);
 
   // Stage 1: Single overall consent
   const [consentPractice, setConsentPractice] = useState(false);
@@ -588,6 +589,13 @@ function StudentEncounterFlowInner() {
 
               <div className="flex flex-wrap items-center gap-2.5">
                 <Button
+                  variant={doorSheetOpen ? "primary" : "secondary"}
+                  size="sm"
+                  onClick={() => setDoorSheetOpen((o) => !o)}
+                >
+                  {doorSheetOpen ? "Put Down Door Sheet" : "Door Sheet"}
+                </Button>
+                <Button
                   variant="secondary"
                   size="sm"
                   onClick={() => setChartDrawerOpen((o) => !o)}
@@ -617,6 +625,86 @@ function StudentEncounterFlowInner() {
                 </Button>
               </div>
             </div>
+
+            {/* Minimal Side Panel: Door Sheet */}
+            {doorSheetOpen && (
+              <aside
+                aria-label="Exam Room Door Sheet"
+                className="fixed right-0 top-0 bottom-0 z-30 w-full max-w-sm border-l border-rule bg-paper-elevated shadow-xl overflow-y-auto p-5 space-y-5"
+              >
+                <div className="flex items-center justify-between border-b border-rule pb-3">
+                  <div>
+                    <p className="type-label text-accent">Door Sheet</p>
+                    <p className="font-serif text-lg text-ink mt-0.5">{baseCase.patient.name}</p>
+                    <p className="text-xs text-ink-muted">
+                      {baseCase.patient.age}y {baseCase.patient.sex} · {baseCase.setting}
+                    </p>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setDoorSheetOpen(false)}
+                  >
+                    Put Down
+                  </Button>
+                </div>
+
+                <div>
+                  <p className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                    Chief Complaint
+                  </p>
+                  <p className="font-serif text-base text-ink mt-1 leading-snug">
+                    {baseCase.chiefComplaint}
+                  </p>
+                </div>
+
+                <dl className="grid grid-cols-2 gap-2 border-t border-b border-rule py-3 text-xs">
+                  {[
+                    ["BP", baseCase.vitals.bp],
+                    ["HR", baseCase.vitals.hr],
+                    ["RR", baseCase.vitals.rr],
+                    ["SpO₂", baseCase.vitals.spo2],
+                    ["TEMP", baseCase.vitals.temp],
+                  ].map(([k, v]) => (
+                    <div key={k} className="flex items-baseline justify-between pr-2">
+                      <dt className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                        {k}
+                      </dt>
+                      <dd className="font-stamp text-ink">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+
+                {baseCase.chart && (
+                  <div className="space-y-3 text-xs">
+                    <div>
+                      <p className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                        Allergies
+                      </p>
+                      <p className="text-ink mt-0.5">{baseCase.chart.allergies}</p>
+                    </div>
+                    <div>
+                      <p className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                        Intake Note
+                      </p>
+                      <p className="text-ink mt-0.5 leading-relaxed">{baseCase.chart.intakeNote}</p>
+                    </div>
+                    {baseCase.chart.medications.length > 0 && (
+                      <div>
+                        <p className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                          Active Medications
+                        </p>
+                        <ul className="mt-0.5 space-y-0.5 text-ink">
+                          {baseCase.chart.medications.map((med, i) => (
+                            <li key={i}>· {med}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </aside>
+            )}
 
             {/* Collapsible In-Room Quick Chart Drawer */}
             {chartDrawerOpen && (
