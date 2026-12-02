@@ -67,7 +67,6 @@ function StudentEncounterFlowInner() {
 
   const [stage, setStage] = useState<Stage>("door");
   const [supportOpen, setSupportOpen] = useState(false);
-  const [chartDrawerOpen, setChartDrawerOpen] = useState(false);
   const [doorSheetOpen, setDoorSheetOpen] = useState(false);
   const [patientMuted, setPatientMuted] = useState(false);
 
