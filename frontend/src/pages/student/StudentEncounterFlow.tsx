@@ -705,42 +705,6 @@ function StudentEncounterFlowInner() {
               </aside>
             )}
 
-            {/* Collapsible In-Room Quick Chart Drawer */}
-            {chartDrawerOpen && (
-              <div className="border border-ink/30 bg-paper-elevated p-4 space-y-3 reveal reveal-1">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
-                  <span className="type-label text-accent">In-Room Quick Chart</span>
-                  <span className="font-stamp text-[11px] text-ink-muted">
-                    BP {baseCase.vitals.bp} · HR {baseCase.vitals.hr} · RR {baseCase.vitals.rr} · SpO₂{" "}
-                    {baseCase.vitals.spo2} · T {baseCase.vitals.temp}
-                  </span>
-                </div>
-                {baseCase.chart ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                    <div className="space-y-1.5">
-                      <p className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
-                        INTAKE &amp; MEDS ({baseCase.chart.allergies})
-                      </p>
-                      <p className="text-ink">{baseCase.chart.intakeNote}</p>
-                      <p className="text-ink-muted">{baseCase.chart.medications.join(" · ")}</p>
-                    </div>
-                    <div className="space-y-1.5">
-                      <p className="font-stamp text-[10px] uppercase tracking-wider text-accent">
-                        PRE-VISIT RESULTS
-                      </p>
-                      {baseCase.chart.preVisitResults.map((r, i) => (
-                        <p key={i} className="text-ink">
-                          <strong className="font-medium">{r.label}:</strong> {r.value}
-                        </p>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-xs text-ink-muted">{baseCase.chiefComplaint}</p>
-                )}
-              </div>
-            )}
-
             {voiceConnecting && (
               <p className="font-stamp text-xs text-accent">
                 CONNECTING SECURE VOICE CHANNEL…
