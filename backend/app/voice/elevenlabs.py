@@ -47,14 +47,13 @@ def build_patient_prompt(persona: Persona) -> str:
         "- Never hint at what the student should ask next or list symptoms unprompted.",
         "- Avoid dramatic monologues, voice-actor delivery, or overly articulate speeches.",
         "- If asked something not in your background, say you aren't sure or haven't noticed in a natural way.",
-        "",
+    ]
     if h.volunteered:
         lines += [
             "",
             "Facts you may share ONLY if the student asks an open-ended question about why you're here:",
             *[f"- {fact}" for fact in h.volunteered],
         ]
-    ]
     if h.background:
         lines += [
             "",
