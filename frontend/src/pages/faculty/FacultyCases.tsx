@@ -354,59 +354,55 @@ export function FacultyCases() {
         {showCreate && (
           <form
             onSubmit={handlePublish}
-            className="border border-ink bg-paper-elevated p-6 space-y-6 reveal reveal-1"
+            className="border border-ink bg-paper-elevated p-5 space-y-4 reveal reveal-1"
           >
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-2.5">
               <h2 className="type-heading">Author new clinical station</h2>
-              <span className="font-stamp text-[11px] text-ink-muted">
+              <span className="font-stamp text-[10px] text-ink-muted">
                 AUTO-SYNCS TO ALL SCHOOL STUDENT SECTIONS
               </span>
             </div>
 
             {/* Script Upload & AI Auto-Fill */}
-            <div className="border border-rule bg-paper p-4 space-y-3">
+            <div className="border border-rule bg-paper p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="type-label text-accent">Import Case Script (AI Auto-Fill)</p>
-                  <p className="text-xs text-ink-muted mt-0.5">
-                    Upload a .txt/.md case script or paste notes below to populate Door Sheet,
-                    Voice Agent, and isolated Scorer Key fields automatically.
-                  </p>
+                <p className="type-label text-accent">
+                  Import Case Script (AI Auto-Fill)
+                </p>
+                <div className="flex items-center gap-2">
+                  <label className="cursor-pointer border border-rule-strong bg-paper-elevated px-2.5 py-1 font-stamp text-[10px] uppercase tracking-wider text-ink hover:border-ink transition-colors">
+                    Upload .txt / .md
+                    <input
+                      type="file"
+                      accept=".txt,.md,text/plain,text/markdown"
+                      onChange={handleFileUpload}
+                      className="sr-only"
+                    />
+                  </label>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={!rawScript.trim() || parsingScript}
+                    onClick={() => void handleAutoFillFromScript()}
+                  >
+                    {parsingScript ? "Extracting…" : "Auto-Fill"}
+                  </Button>
                 </div>
-                <label className="cursor-pointer border border-rule-strong bg-paper-elevated px-3 py-1.5 font-stamp text-[11px] uppercase tracking-wider text-ink hover:border-ink transition-colors">
-                  Upload Script (.txt / .md)
-                  <input
-                    type="file"
-                    accept=".txt,.md,text/plain,text/markdown"
-                    onChange={handleFileUpload}
-                    className="sr-only"
-                  />
-                </label>
               </div>
               <textarea
-                rows={3}
+                rows={2}
                 value={rawScript}
                 onChange={(e) => setRawScript(e.target.value)}
                 placeholder="Paste a standardized patient script, clinical vignette, or OSCE blueprint here…"
-                className="w-full border border-rule bg-paper-elevated px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                className="w-full border border-rule bg-paper-elevated px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
               />
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="font-stamp text-[11px] text-ink-muted">
-                  {parseNotice || "AI extracts fields for your review before publishing."}
-                </span>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={!rawScript.trim() || parsingScript}
-                  onClick={() => void handleAutoFillFromScript()}
-                >
-                  {parsingScript ? "Extracting Fields…" : "Auto-Fill Fields from Script"}
-                </Button>
-              </div>
+              {parseNotice && (
+                <p className="font-stamp text-[10px] text-ink-muted">{parseNotice}</p>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <label className="space-y-1 sm:col-span-2">
                 <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
                   Case Title
@@ -531,9 +527,9 @@ export function FacultyCases() {
               </label>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               <label className="space-y-1">
-                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                <span className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
                   Door Sheet Chief Complaint (Student-Visible)
                 </span>
                 <input
@@ -541,25 +537,25 @@ export function FacultyCases() {
                   value={chiefComplaint}
                   onChange={(e) => setChiefComplaint(e.target.value)}
                   placeholder="e.g. 24 hours of worsening abdominal pain and low-grade fever."
-                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                  className="w-full border border-rule-strong bg-paper px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
                 />
               </label>
 
               <label className="space-y-1">
-                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
-                  Patient Opening Line
+                <span className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                  Patient Opening Line (Optional)
                 </span>
                 <input
                   type="text"
                   value={openingLine}
                   onChange={(e) => setOpeningLine(e.target.value)}
                   placeholder="Optional custom opening line…"
-                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                  className="w-full border border-rule-strong bg-paper px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
                 />
               </label>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-4">
               <label className="space-y-1">
                 <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
                   Nurse Intake Note (Optional)
@@ -614,7 +610,7 @@ export function FacultyCases() {
             </div>
 
             {/* Modular Standardized Patient Script (Fed Directly to Voice Agent) */}
-            <div className="border-t border-rule pt-4 space-y-4">
+            <div className="border-t border-rule pt-3 space-y-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="type-label text-accent">
                   Standardized Patient Script ·{" "}
@@ -627,9 +623,9 @@ export function FacultyCases() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 <label className="space-y-1">
-                  <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  <span className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
                     Baseline Demeanor / Tone
                   </span>
                   <input
@@ -641,12 +637,12 @@ export function FacultyCases() {
                         ? "e.g. Conversational, optimistic initially, mildly anxious"
                         : "e.g. Quietly worried, minimizes symptoms until asked"
                     }
-                    className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                    className="w-full border border-rule-strong bg-paper px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
                   />
                 </label>
 
                 <label className="space-y-1">
-                  <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  <span className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
                     SP Acting &amp; Pacing Instructions
                   </span>
                   <input
@@ -654,90 +650,90 @@ export function FacultyCases() {
                     value={spInstructions}
                     onChange={(e) => setSpInstructions(e.target.value)}
                     placeholder="e.g. Allow natural pauses. Adjust emotional intensity based on student empathy."
-                    className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                    className="w-full border border-rule-strong bg-paper px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
                   />
                 </label>
               </div>
 
               <label className="block space-y-1">
-                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                <span className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
                   Patient Background (Lived Context)
                 </span>
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={patientBackground}
                   onChange={(e) => setPatientBackground(e.target.value)}
                   placeholder="Full patient backstory, prior visit context, family history, and what the patient expects coming into the room..."
-                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                  className="w-full border border-rule-strong bg-paper px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
                 />
               </label>
 
               {encounterType === "difficult_news" ? (
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                   <label className="space-y-1">
-                    <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                    <span className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
                       Emotional Progression &amp; Key Phrases (1 Stage per Line)
                     </span>
                     <textarea
-                      rows={5}
+                      rows={3}
                       value={scriptStagesText}
                       onChange={(e) => setScriptStagesText(e.target.value)}
                       placeholder={
                         "Opening (Mildly anxious): Chief complaint...\nUpon Receiving News (Shock): 'Wait... what?' | 'Am I going to die?'\nFamily Concerns (Tearful): 'What about my kids?'"
                       }
-                      className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                      className="w-full border border-rule-strong bg-paper px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
                     />
                   </label>
 
                   <label className="space-y-1">
-                    <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                    <span className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
                       Emotional Cues &amp; Family Concerns (1 per Line)
                     </span>
                     <textarea
-                      rows={5}
+                      rows={3}
                       value={privateWorriesText}
                       onChange={(e) => setPrivateWorriesText(e.target.value)}
                       placeholder={
                         "My mother died from a brain tumor. Is the same thing going to happen to me?\nWhat about my kids?"
                       }
-                      className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                      className="w-full border border-rule-strong bg-paper px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
                     />
                   </label>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                   <label className="space-y-1">
-                    <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                    <span className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
                       History Shared Only If Asked (1 Fact per Line)
                     </span>
                     <textarea
-                      rows={4}
+                      rows={3}
                       value={historyOnRequestText}
                       onChange={(e) => setHistoryOnRequestText(e.target.value)}
                       placeholder={
                         "Pain started 2 days ago around the umbilicus and moved to RLQ.\nNausea without vomiting; low-grade fever since last night."
                       }
-                      className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                      className="w-full border border-rule-strong bg-paper px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
                     />
                   </label>
 
                   <label className="space-y-1">
-                    <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                    <span className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
                       Private Worries / Emotional Cues (1 per Line)
                     </span>
                     <textarea
-                      rows={4}
+                      rows={3}
                       value={privateWorriesText}
                       onChange={(e) => setPrivateWorriesText(e.target.value)}
                       placeholder="Worried about missing work or needing surgery."
-                      className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                      className="w-full border border-rule-strong bg-paper px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
                     />
                   </label>
                 </div>
               )}
             </div>
 
-            <div className="border-t border-rule pt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="border-t border-rule pt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
               <label className="space-y-1">
                 <span className="font-stamp text-[11px] uppercase tracking-wider text-highlight">
                   Scorer-Only Primary Diagnosis{" "}
