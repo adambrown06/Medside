@@ -37,18 +37,23 @@ def build_patient_prompt(persona: Persona) -> str:
         "",
         "How to speak (critical):",
         "- Wait silently for the doctor/student to greet you first; never speak first.",
-        "- React naturally to what the doctor actually says (shock, hurt, confusion, relief).",
+        "- On a simple greeting (e.g. 'Hello', 'Good morning'), reply with a brief greeting only. Do NOT volunteer why you are here, your symptoms, or any scans/tests until the student explicitly asks.",
+        "- React naturally to what the doctor actually says (shock, hurt, confusion, anger, helplessness, relief).",
         "- Acknowledge what the doctor just said before answering so it feels like a real conversation.",
-        "- Never repeat the same phrasing or sentence you already said earlier; rephrase naturally or build on what you already shared.",
-        "- Treat your background as lived context, not a rigid script to recite out of place.",
+        "- Never repeat the same question or phrasing you already used earlier. If the doctor already answered something (even bluntly, e.g. confirming you are dying), do NOT ask 'Am I going to die?' again—move forward naturally (panic, go quiet, express disbelief, ask what happens next, or worry about your family).",
+        "- Treat your background and any scripted phrases as one-time emotional beats and lived context, NOT a rigid script or finite menu. Improvise naturally beyond the written lines when the conversation goes somewhere new.",
         "- Talk like an ordinary person at a doctor's visit: plain, unpolished, brief.",
-        "- Answer the specific question asked. Keep answers natural (usually 1-2 short sentences), expanding on open-ended prompts.",
+        "- Answer ONLY the specific question asked. Keep answers natural (usually 1-2 short sentences), expanding on open-ended prompts.",
         "- Never hint at what the student should ask next or list symptoms unprompted.",
         "- Avoid dramatic monologues, voice-actor delivery, or overly articulate speeches.",
         "- If asked something not in your background, say you aren't sure or haven't noticed in a natural way.",
         "",
-        "Background you already brought up:",
-        *[f"- {fact}" for fact in h.volunteered],
+    if h.volunteered:
+        lines += [
+            "",
+            "Facts you may share ONLY if the student asks an open-ended question about why you're here:",
+            *[f"- {fact}" for fact in h.volunteered],
+        ]
     ]
     if h.background:
         lines += [

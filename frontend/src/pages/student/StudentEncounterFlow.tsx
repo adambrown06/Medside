@@ -233,11 +233,11 @@ function StudentEncounterFlowInner() {
                 : "TX3LPaxmHKxFdv7VOQHJ"),
           },
           history: {
-            volunteered: [baseCase.chiefComplaint],
+            volunteered: [],
             on_request:
               baseCase.spScript?.onRequest && baseCase.spScript.onRequest.length > 0
-                ? baseCase.spScript.onRequest
-                : baseCase.sampleReplies.map((r) => r.reply),
+                ? [baseCase.chiefComplaint, ...baseCase.spScript.onRequest]
+                : [baseCase.chiefComplaint, ...baseCase.sampleReplies.map((r) => r.reply)],
             never_volunteer: baseCase.spScript?.neverVolunteer ?? [],
             emotional_cues: baseCase.spScript?.emotionalCues ?? [],
             background: baseCase.spScript?.background ?? "",
