@@ -144,7 +144,7 @@ export function submitStudentEncounter(params: {
       : studentTurns;
 
     const perceptionTurn = preDisclosureTurns.find((t) =>
-      /(what (do you|have you|did they|were you)|your understanding|your expectations?|tell me what you know|know so far|been told|expecting to hear|what brings you|how much do you want to know)/i.test(
+      /(what (do you|have you|did they|were you|you)|your understanding|your expectations?|what you understand|tell me what you know|know so far|been told|expecting|hoping|what brings you|why you (came|had)|how much do you want to know)/i.test(
         t.text,
       ),
     );
@@ -374,7 +374,7 @@ export function regradeEncounter(encounterId: string): StoredEncounter | undefin
       ? studentTurns.filter((t) => t.index < clarityTurn.index)
       : studentTurns;
     const perceptionTurn = preDisclosureTurns.find((t) =>
-      /(what (do you|have you|did they|were you)|your understanding|your expectations?|tell me what you know|know so far|been told|expecting to hear|what brings you|how much do you want to know)/i.test(
+      /(what (do you|have you|did they|were you|you)|your understanding|your expectations?|what you understand|tell me what you know|know so far|been told|expecting|hoping|what brings you|why you (came|had)|how much do you want to know)/i.test(
         t.text,
       ),
     );
@@ -525,13 +525,13 @@ export function regradeEncounter(encounterId: string): StoredEncounter | undefin
 
   let suggestedBand = "Needs Remediation — Incomplete Assessment";
   let suggestedGrade = "Needs Remediation";
-  if (!hasFlagged && ratio >= 0.99) {
+  if (!hasFlagged && ratio >= 0.9) {
     suggestedBand = "Entrustable — Complete & Empathetic";
     suggestedGrade = "Honors · Distinction";
-  } else if (!hasFlagged && ratio >= 0.75) {
+  } else if (!hasFlagged && ratio >= 0.6) {
     suggestedBand = "Proficient — Targeted Follow-Up";
     suggestedGrade = "Pass · Proficient";
-  } else if (ratio >= 0.5) {
+  } else if (ratio >= 0.4) {
     suggestedBand = isDifficultNews
       ? "Developing — Review Emotional Pacing"
       : "Developing — Review Interview Breadth";
