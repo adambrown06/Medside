@@ -134,22 +134,34 @@ export function submitStudentEncounter(params: {
 
   let items: FacultyRubricItem[];
   if (isDifficultNews) {
-    const perceptionTurn = studentTurns.find((t) =>
-      /expect|understand|told|hoping|know so far|what have you heard/i.test(t.text),
-    );
-    const warningTurn = studentTurns.find((t) =>
-      /wish i had better|difficult news|not the news|serious|ready/i.test(t.text),
-    );
     const clarityTurn = studentTurns.find((t) =>
-      /cancer|adenocarcinoma|malignan|biopsy showed|results show/i.test(t.text),
+      /\b(cancer|tumor|mass|lesion|adenocarcinoma|malignan|biopsy showed|mri showed|results show|scan shows)\b/i.test(
+        t.text,
+      ),
+    );
+    const preDisclosureTurns = clarityTurn
+      ? studentTurns.filter((t) => t.index < clarityTurn.index)
+      : studentTurns;
+
+    const perceptionTurn = preDisclosureTurns.find((t) =>
+      /(what (do you|have you|did they|were you)|your understanding|your expectations?|tell me what you know|know so far|been told|expecting to hear|what brings you|how much do you want to know)/i.test(
+        t.text,
+      ),
+    );
+    const warningTurn = preDisclosureTurns.find((t) =>
+      /(wish i had better|difficult news|bad news|not the news|unfortunately|serious news|are you ready|okay if we go over|prepare you)/i.test(
+        t.text,
+      ),
     );
     const empathyTurn = studentTurns.find((t) =>
-      /sorry|hard to hear|understand|frighten|overwhelm|take a moment|pause|worried/i.test(t.text),
+      /(i('m| am) (so )?sorry|hard (news )?to hear|i (completely )?understand|frighten|overwhelm|take a moment|sit and process|must be|lot to take in|lot at once)/i.test(
+        t.text,
+      ),
     );
     const supportTurn = studentTurns.find(
       (t) =>
         !/won't make|will not make|going to die/i.test(t.text) &&
-        /(\b(who|anyone|someone)\b.*\b(support|with you|at home|help|call)\b|\b(support system|support at home|next steps?|follow[- ]?up|plan together|who can we call|bring someone)\b)/i.test(
+        /(\b(who|anyone|someone|somebody|family|friend|partner|spouse)\b.*\b(support|with you|at home|help|call|sit with|here with)\b|\b(support system|support at home|next steps?|follow[- ]?up|plan together|who can we call|bring someone|someone i can call|somebody.*call|surgery|chemo|treatment options?|weigh our options)\b)/i.test(
           t.text,
         ),
     );

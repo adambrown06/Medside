@@ -176,9 +176,9 @@ export function StudentFeedback() {
                     <Badge variant={badgeVariant}>{badgeLabel}</Badge>
                   </div>
                   <p className="font-serif text-base text-ink">{item.criterion}</p>
-                  {item.quote && (
+                  {(review.decisions[item.id]?.evidenceQuote ?? item.quote) && (
                     <p className="border-l-2 border-accent bg-accent-tint/60 pl-3 py-1.5 text-sm text-ink">
-                      “{item.quote}”
+                      “{review.decisions[item.id]?.evidenceQuote ?? item.quote}”
                     </p>
                   )}
                   <p className="text-xs text-ink-muted">{item.rationale}</p>

@@ -69,6 +69,7 @@ export function FacultyVerifier() {
     Record<string, RubricDecision>
   >(() => encounter?.review?.decisions ?? {});
   const [aiFeedbackOpen, setAiFeedbackOpen] = useState(false);
+  const [pickingEvidence, setPickingEvidence] = useState(false);
   const [aiCalibrationFeedback, setAiCalibrationFeedback] = useState(
     encounter?.review?.aiCalibrationFeedback ?? "",
   );
@@ -161,12 +162,14 @@ export function FacultyVerifier() {
     if (!item) return;
     setSelectedId(id);
     setAiFeedbackOpen(false);
+    setPickingEvidence(false);
     setPlaying(false);
     if (item.noteField) {
       setLeftTab("note");
     } else {
       setLeftTab("transcript");
-      if (item.timeSec !== undefined) setAudioSec(Math.min(item.timeSec, timelineDurationSec));
+      const targetSec = decisions[id]?.evidenceTimeSec ?? item.timeSec;
+      if (targetSec !== undefined) setAudioSec(Math.min(targetSec, timelineDurationSec));
     }
   };
 
@@ -202,6 +205,32 @@ export function FacultyVerifier() {
         ...prev,
         [id]: { ...prev[id], action: currentAction, note },
       };
+    });
+  };
+
+  const handleLinkEvidence = (turnIndex: number, timeSec: number, quote: string) => {
+    if (!selectedItem) return;
+    const id = selectedItem.id;
+    setDecisions((prev) => ({
+      ...prev,
+      [id]: {
+        ...prev[id],
+        action: prev[id]?.action ?? rubricStatus(selectedItem.aiStatus),
+        evidenceTurnIndex: turnIndex,
+        evidenceTimeSec: timeSec,
+        evidenceQuote: quote,
+      },
+    }));
+    setAudioSec(Math.min(timeSec, timelineDurationSec));
+    setPickingEvidence(false);
+  };
+
+  const handleClearEvidence = (id: string) => {
+    setDecisions((prev) => {
+      const existing = prev[id];
+      if (!existing) return prev;
+      const { evidenceTurnIndex: _i, evidenceTimeSec: _t, evidenceQuote: _q, ...rest } = existing;
+      return { ...prev, [id]: rest };
     });
   };
 
@@ -452,57 +481,106 @@ export function FacultyVerifier() {
               </div>
 
               {leftTab === "transcript" ? (
-                <ol className="space-y-3 max-h-[440px] overflow-y-auto pr-1">
-                  {transcript.map((turn) => {
-                    const isCurrentTime = turn.index === activeTurnIndex;
-                    const isCited = selectedItem?.turnIndex === turn.index;
-                    const turnPins = pins.filter((p) => p.turnIndex === turn.index);
-                    const isComposing = pinningTurn === turn.index;
-
-                    return (
-                      <li
-                        key={turn.index}
-                        ref={(el) => {
-                          turnRefs.current[turn.index] = el;
-                        }}
-                        onClick={() => handleSeek(turn.startSec)}
-                        className={
-                          isCited
-                            ? "border-l-2 border-accent bg-accent-tint/80 pl-4 pr-3 py-2.5 cursor-pointer transition-colors"
-                            : isCurrentTime
-                              ? "border-l-2 border-ink bg-paper-recessed/70 pl-4 pr-3 py-2.5 cursor-pointer transition-colors"
-                              : "border-l-2 border-transparent pl-4 pr-3 py-2 hover:bg-paper-recessed/35 cursor-pointer transition-colors"
-                        }
+                <div className="space-y-2">
+                  {pickingEvidence && selectedItem && !released && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border border-accent bg-accent-tint px-3 py-2 text-xs">
+                      <span className="font-stamp text-accent">
+                        SELECT EVIDENCE LINE FOR: {selectedItem.domain.toUpperCase()}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPickingEvidence(false)}
+                        className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted hover:text-ink cursor-pointer"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-stamp text-[11px] text-ink-muted">
-                              {formatTime(turn.startSec)} · {turn.speaker}
-                            </span>
-                            {isCurrentTime && (
-                              <span className="font-stamp text-[10px] uppercase tracking-wider text-ink font-medium">
-                                NOW PLAYING
+                        Cancel
+                      </button>
+                    </div>
+                  )}
+                  <ol className="space-y-3 max-h-[440px] overflow-y-auto pr-1">
+                    {transcript.map((turn) => {
+                      const isCurrentTime = turn.index === activeTurnIndex;
+                      const selectedDec = selectedItem ? decisions[selectedItem.id] : undefined;
+                      const isFacultyTagged = selectedDec?.evidenceTurnIndex === turn.index;
+                      const isCited =
+                        isFacultyTagged ||
+                        (selectedDec?.evidenceTurnIndex === undefined &&
+                          selectedItem?.turnIndex === turn.index);
+                      const turnPins = pins.filter((p) => p.turnIndex === turn.index);
+                      const isComposing = pinningTurn === turn.index;
+
+                      return (
+                        <li
+                          key={turn.index}
+                          ref={(el) => {
+                            turnRefs.current[turn.index] = el;
+                          }}
+                          onClick={() => {
+                            if (pickingEvidence && !released && selectedItem && turn.speaker === "STUDENT") {
+                              handleLinkEvidence(turn.index, turn.startSec, turn.text);
+                            } else {
+                              handleSeek(turn.startSec);
+                            }
+                          }}
+                          className={
+                            isCited
+                              ? "border-l-2 border-accent bg-accent-tint/80 pl-4 pr-3 py-2.5 cursor-pointer transition-colors"
+                              : pickingEvidence && turn.speaker === "STUDENT"
+                                ? "border-l-2 border-accent/40 bg-paper-elevated hover:bg-accent-tint/50 pl-4 pr-3 py-2.5 cursor-pointer transition-colors"
+                                : isCurrentTime
+                                  ? "border-l-2 border-ink bg-paper-recessed/70 pl-4 pr-3 py-2.5 cursor-pointer transition-colors"
+                                  : "border-l-2 border-transparent pl-4 pr-3 py-2 hover:bg-paper-recessed/35 cursor-pointer transition-colors"
+                          }
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                            <div className="flex items-center gap-2">
+                              <span className="font-stamp text-[11px] text-ink-muted">
+                                {formatTime(turn.startSec)} · {turn.speaker}
                               </span>
-                            )}
-                            {isCited && (
-                              <Badge variant="verified">AI VERIFIED · {formatTime(turn.startSec)}</Badge>
+                              {isCurrentTime && (
+                                <span className="font-stamp text-[10px] uppercase tracking-wider text-ink font-medium">
+                                  NOW PLAYING
+                                </span>
+                              )}
+                              {isCited && (
+                                <Badge variant="verified">
+                                  {isFacultyTagged ? "FACULTY TAGGED" : "AI VERIFIED"} ·{" "}
+                                  {formatTime(turn.startSec)}
+                                </Badge>
+                              )}
+                            </div>
+
+                            {!released && (
+                              <div className="flex items-center gap-3">
+                                {selectedItem && turn.speaker === "STUDENT" && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleLinkEvidence(turn.index, turn.startSec, turn.text);
+                                    }}
+                                    className={
+                                      pickingEvidence
+                                        ? "font-stamp text-[10px] uppercase tracking-wider bg-accent text-paper-elevated px-2 py-0.5 cursor-pointer"
+                                        : "font-stamp text-[10px] uppercase tracking-wider text-ink-muted hover:text-accent cursor-pointer"
+                                    }
+                                  >
+                                    {isFacultyTagged ? "Linked Evidence" : "Link as Evidence"}
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setAudioSec(turn.startSec);
+                                    setPinningTurn(isComposing ? null : turn.index);
+                                  }}
+                                  className="font-stamp text-[10px] uppercase tracking-wider text-accent hover:underline cursor-pointer"
+                                >
+                                  {isComposing ? "Cancel" : `+ Tag @ ${formatTime(turn.startSec)}`}
+                                </button>
+                              </div>
                             )}
                           </div>
-
-                          {!released && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setAudioSec(turn.startSec);
-                                setPinningTurn(isComposing ? null : turn.index);
-                              }}
-                              className="font-stamp text-[10px] uppercase tracking-wider text-accent hover:underline cursor-pointer"
-                            >
-                              {isComposing ? "Cancel" : `+ Tag @ ${formatTime(turn.startSec)}`}
-                            </button>
-                          )}
-                        </div>
 
                         <p className="type-transcript text-ink">“{turn.text}”</p>
 
@@ -580,7 +658,8 @@ export function FacultyVerifier() {
                       </li>
                     );
                   })}
-                </ol>
+                  </ol>
+                </div>
               ) : (
                 <div className="space-y-4 text-sm">
                   {NOTE_SECTIONS.map(({ key, title }) => {
@@ -760,6 +839,11 @@ export function FacultyVerifier() {
                         {item.criterion}
                       </p>
                       <p className="text-xs text-ink-muted">{item.rationale}</p>
+                      {decisions[item.id]?.evidenceTimeSec !== undefined && (
+                        <p className="font-stamp text-[10px] uppercase tracking-wider text-accent">
+                          Faculty evidence linked @ {formatTime(decisions[item.id].evidenceTimeSec!)}
+                        </p>
+                      )}
                     </button>
                   );
                 })}
@@ -818,6 +902,49 @@ export function FacultyVerifier() {
                               {r}
                             </Button>
                           ))}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-rule">
+                          {decisions[selectedItem.id]?.evidenceTimeSec !== undefined ? (
+                            <>
+                              <span className="font-stamp text-[10px] uppercase tracking-wider text-accent">
+                                Evidence linked @ {formatTime(decisions[selectedItem.id].evidenceTimeSec!)}
+                              </span>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setLeftTab("transcript");
+                                    setPickingEvidence(true);
+                                  }}
+                                  className="font-stamp text-[10px] uppercase tracking-wider text-accent hover:underline cursor-pointer"
+                                >
+                                  Change Line
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleClearEvidence(selectedItem.id)}
+                                  className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted hover:text-highlight cursor-pointer"
+                                >
+                                  Clear
+                                </button>
+                              </div>
+                            </>
+                          ) : (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={pickingEvidence ? "primary" : "secondary"}
+                              className="w-full"
+                              onClick={() => {
+                                setLeftTab("transcript");
+                                setPickingEvidence((p) => !p);
+                              }}
+                            >
+                              {pickingEvidence
+                                ? "Click a Student Line in Transcript…"
+                                : "Tag Exact Evidence Line in Transcript"}
+                            </Button>
+                          )}
                         </div>
                         <input
                           type="text"

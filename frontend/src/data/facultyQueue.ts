@@ -187,10 +187,10 @@ export const FACULTY_ENCOUNTERS: FacultyEncounterRecord[] = [
 ];
 
 export const OVERRIDE_REASONS = [
-  "Missed nuance",
-  "Stock phrase",
-  "Rubric unclear",
-  "Clinically appropriate",
+  "Found in transcript (AI missed)",
+  "Not met (AI false positive)",
+  "Tagged wrong transcript line",
+  "Timing / clinical nuance",
 ];
 
 export type RubricStatus = "verified" | "missing" | "flagged";
@@ -198,6 +198,9 @@ export type RubricDecision = {
   action: RubricStatus | "approved" | "overridden";
   reason?: string;
   note?: string;
+  evidenceTurnIndex?: number;
+  evidenceTimeSec?: number;
+  evidenceQuote?: string;
 };
 
 /** Final status of a rubric item: faculty decision wins, otherwise the AI's call. */
