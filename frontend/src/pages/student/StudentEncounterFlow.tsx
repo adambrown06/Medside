@@ -234,9 +234,15 @@ function StudentEncounterFlowInner() {
           },
           history: {
             volunteered: [baseCase.chiefComplaint],
-            on_request: baseCase.sampleReplies.map((r) => r.reply),
-            never_volunteer: [],
-            emotional_cues: [],
+            on_request:
+              baseCase.spScript?.onRequest && baseCase.spScript.onRequest.length > 0
+                ? baseCase.spScript.onRequest
+                : baseCase.sampleReplies.map((r) => r.reply),
+            never_volunteer: baseCase.spScript?.neverVolunteer ?? [],
+            emotional_cues: baseCase.spScript?.emotionalCues ?? [],
+            background: baseCase.spScript?.background ?? "",
+            script_stages: baseCase.spScript?.scriptStages ?? [],
+            sp_instructions: baseCase.spScript?.spInstructions ?? "",
           },
         },
       );

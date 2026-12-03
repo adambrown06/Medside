@@ -35,6 +35,9 @@ export interface CustomPersonaPayload {
     on_request: string[];
     never_volunteer: string[];
     emotional_cues: string[];
+    background?: string;
+    script_stages?: string[];
+    sp_instructions?: string;
   };
 }
 
@@ -113,12 +116,19 @@ export const api = {
       patient_name: string;
       patient_age: number;
       patient_sex: string;
+      demeanor: string;
       chief_complaint: string;
       opening_line: string;
       intake_note: string;
       medications: string;
       allergies: string;
       pre_visit_result: string;
+      patient_background: string;
+      script_stages: string[];
+      history_on_request: string[];
+      private_worries: string[];
+      emotional_cues: string[];
+      sp_instructions: string;
       primary_diagnosis: string;
       red_flags: string;
     }>("/faculty/cases/parse-script", {

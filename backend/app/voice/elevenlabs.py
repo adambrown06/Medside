@@ -49,10 +49,25 @@ def build_patient_prompt(persona: Persona) -> str:
         "",
         "Background you already brought up:",
         *[f"- {fact}" for fact in h.volunteered],
-        "",
-        "Background shared ONLY if directly asked about that topic (one fact at a time):",
-        *[f"- {fact}" for fact in h.on_request],
     ]
+    if h.background:
+        lines += [
+            "",
+            "Patient background (lived context — do not recite verbatim):",
+            h.background,
+        ]
+    if h.on_request:
+        lines += [
+            "",
+            "Background shared ONLY if directly asked about that topic (one fact at a time):",
+            *[f"- {fact}" for fact in h.on_request],
+        ]
+    if h.script_stages:
+        lines += [
+            "",
+            "Encounter progression & emotional arc (evolve naturally as the conversation unfolds; use key phrases only when that moment occurs):",
+            *[f"- {stage}" for stage in h.script_stages],
+        ]
     if h.never_volunteer:
         lines += [
             "",
@@ -64,6 +79,12 @@ def build_patient_prompt(persona: Persona) -> str:
             "",
             "Subtle emotional cue (use at most ONCE, ONLY when that exact topic comes up):",
             *[f"- {cue}" for cue in h.emotional_cues],
+        ]
+    if h.sp_instructions:
+        lines += [
+            "",
+            "Standardized patient acting & pacing instructions:",
+            h.sp_instructions,
         ]
     lines += [
         "",

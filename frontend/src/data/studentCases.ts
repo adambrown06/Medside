@@ -40,6 +40,14 @@ export interface DoorSheetCase {
   chiefComplaint: string;
   expectations: Array<{ domain: string; text: string }>;
   sampleReplies: Array<{ keywords: string[]; reply: string }>;
+  spScript?: {
+    background?: string;
+    scriptStages?: string[];
+    onRequest?: string[];
+    neverVolunteer?: string[];
+    emotionalCues?: string[];
+    spInstructions?: string;
+  };
 }
 
 export const CORE_CASES: DoorSheetCase[] = [

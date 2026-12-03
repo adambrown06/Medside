@@ -38,6 +38,12 @@ export function FacultyCases() {
   const [medicationsText, setMedicationsText] = useState("");
   const [allergiesText, setAllergiesText] = useState("NKDA");
   const [preVisitResult, setPreVisitResult] = useState("");
+  const [demeanor, setDemeanor] = useState("");
+  const [patientBackground, setPatientBackground] = useState("");
+  const [scriptStagesText, setScriptStagesText] = useState("");
+  const [historyOnRequestText, setHistoryOnRequestText] = useState("");
+  const [privateWorriesText, setPrivateWorriesText] = useState("");
+  const [spInstructions, setSpInstructions] = useState("");
   const [primaryDiagnosis, setPrimaryDiagnosis] = useState("");
   const [redFlagsText, setRedFlagsText] = useState("");
   const [formError, setFormError] = useState("");
@@ -68,13 +74,28 @@ export function FacultyCases() {
       if (parsed.patient_age) setPatientAge(parsed.patient_age);
       if (parsed.patient_sex === "Male" || parsed.patient_sex === "Female") {
         setPatientSex(parsed.patient_sex);
+        setVoiceId(
+          parsed.patient_sex === "Male" ? PATIENT_VOICES[0].id : PATIENT_VOICES[2].id,
+        );
       }
+      if (parsed.demeanor) setDemeanor(parsed.demeanor);
       if (parsed.chief_complaint) setChiefComplaint(parsed.chief_complaint);
       if (parsed.opening_line) setOpeningLine(parsed.opening_line);
       if (parsed.intake_note) setIntakeNote(parsed.intake_note);
       if (parsed.medications) setMedicationsText(parsed.medications);
       if (parsed.allergies) setAllergiesText(parsed.allergies);
       if (parsed.pre_visit_result) setPreVisitResult(parsed.pre_visit_result);
+      if (parsed.patient_background) setPatientBackground(parsed.patient_background);
+      if (parsed.script_stages?.length) setScriptStagesText(parsed.script_stages.join("\n"));
+      if (parsed.history_on_request?.length) {
+        setHistoryOnRequestText(parsed.history_on_request.join("\n"));
+      }
+      const combinedCues = [
+        ...(parsed.private_worries ?? []),
+        ...(parsed.emotional_cues ?? []),
+      ].filter(Boolean);
+      if (combinedCues.length) setPrivateWorriesText(combinedCues.join("\n"));
+      if (parsed.sp_instructions) setSpInstructions(parsed.sp_instructions);
       if (parsed.primary_diagnosis) setPrimaryDiagnosis(parsed.primary_diagnosis);
       if (parsed.red_flags) setRedFlagsText(parsed.red_flags);
       setParseNotice("Fields populated from script. Review and adjust before publishing.");
@@ -113,6 +134,23 @@ export function FacultyCases() {
     const caseCode = generateCaseCode();
     const resolvedDiagnosis =
       primaryDiagnosis.trim() || "Delivering difficult news (SPIKES / NURSE)";
+    const parsedStages = scriptStagesText
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const parsedOnRequest = historyOnRequestText
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const parsedWorries = privateWorriesText
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const resolvedDemeanor =
+      demeanor.trim() ||
+      (encounterType === "difficult_news"
+        ? "Mildly anxious, conversational, emotionally responsive"
+        : "Composed, attentive");
 
     const newRecord: FacultyCaseMetadata = {
       schoolScope: "School & Platform",
@@ -135,7 +173,7 @@ export function FacultyCases() {
           name: patientName.trim(),
           age: patientAge,
           sex: patientSex,
-          demeanor: "Composed, attentive",
+          demeanor: resolvedDemeanor,
           voiceId,
           openingLine:
             openingLine.trim() ||
@@ -166,21 +204,40 @@ export function FacultyCases() {
             : [{ label: "Prior EHR Record", value: "No acute labs or imaging on file yet." }],
         },
         chiefComplaint: chiefComplaint.trim(),
-        expectations: [
-          { domain: "History", text: "Elicit focused symptom timeline, triggers, and red flags." },
-          { domain: "Communication", text: "Open with an unhurried prompt and respond to cues." },
-          { domain: "Reasoning", text: "Provide a prioritized differential and initial workup." },
-        ],
+        expectations:
+          encounterType === "difficult_news"
+            ? [
+                { domain: "SPIKES", text: "Check perception, give a warning shot, and deliver news plainly." },
+                { domain: "NURSE", text: "Pause for emotion and validate fears before logistics." },
+                { domain: "Next Steps", text: "Explore support systems and clarify immediate follow-up." },
+              ]
+            : [
+                { domain: "History", text: "Elicit focused symptom timeline, triggers, and red flags." },
+                { domain: "Communication", text: "Open with an unhurried prompt and respond to cues." },
+                { domain: "Reasoning", text: "Provide a prioritized differential and initial workup." },
+              ],
         sampleReplies: [
           {
             keywords: ["start", "when", "pain", "feel", "worse", "symptom"],
-            reply: "It started a couple of days ago and has been gradually getting harder to ignore.",
+            reply:
+              parsedOnRequest[0] ||
+              "It started a couple of days ago and has been gradually getting harder to ignore.",
           },
           {
             keywords: ["worr", "scare", "concern", "family"],
-            reply: "I’m mostly worried this could be something serious that keeps me from work.",
+            reply:
+              parsedWorries[0] ||
+              "I'm mostly worried this could be something serious that affects my family.",
           },
         ],
+        spScript: {
+          background: patientBackground.trim() || undefined,
+          scriptStages: parsedStages,
+          onRequest: parsedOnRequest,
+          neverVolunteer: encounterType === "diagnostic" ? parsedWorries : [],
+          emotionalCues: encounterType === "difficult_news" ? parsedWorries : [],
+          spInstructions: spInstructions.trim() || undefined,
+        },
       },
     };
 
@@ -201,9 +258,15 @@ export function FacultyCases() {
         },
         history: {
           volunteered: [chiefComplaint.trim()],
-          on_request: newRecord.caseData.sampleReplies.map((r) => r.reply),
-          never_volunteer: [],
-          emotional_cues: [],
+          on_request:
+            parsedOnRequest.length > 0
+              ? parsedOnRequest
+              : newRecord.caseData.sampleReplies.map((r) => r.reply),
+          never_volunteer: encounterType === "diagnostic" ? parsedWorries : [],
+          emotional_cues: encounterType === "difficult_news" ? parsedWorries : [],
+          background: patientBackground.trim(),
+          script_stages: parsedStages,
+          sp_instructions: spInstructions.trim(),
         },
         key: {
           diagnosis: resolvedDiagnosis,
@@ -223,8 +286,14 @@ export function FacultyCases() {
     setFormError("");
     setTitle("");
     setPatientName("");
+    setDemeanor("");
     setChiefComplaint("");
     setOpeningLine("");
+    setPatientBackground("");
+    setScriptStagesText("");
+    setHistoryOnRequestText("");
+    setPrivateWorriesText("");
+    setSpInstructions("");
     setPrimaryDiagnosis("");
     setRedFlagsText("");
   };
@@ -542,6 +611,130 @@ export function FacultyCases() {
                   className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                 />
               </label>
+            </div>
+
+            {/* Modular Standardized Patient Script (Fed Directly to Voice Agent) */}
+            <div className="border-t border-rule pt-4 space-y-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="type-label text-accent">
+                  Standardized Patient Script ·{" "}
+                  {encounterType === "difficult_news"
+                    ? "Empathy / Difficult News"
+                    : "Diagnostic / History-Taking"}
+                </p>
+                <span className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                  SENT TO VOICE AGENT · HIDDEN FROM STUDENTS
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <label className="space-y-1">
+                  <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                    Baseline Demeanor / Tone
+                  </span>
+                  <input
+                    type="text"
+                    value={demeanor}
+                    onChange={(e) => setDemeanor(e.target.value)}
+                    placeholder={
+                      encounterType === "difficult_news"
+                        ? "e.g. Conversational, optimistic initially, mildly anxious"
+                        : "e.g. Quietly worried, minimizes symptoms until asked"
+                    }
+                    className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                  />
+                </label>
+
+                <label className="space-y-1">
+                  <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                    SP Acting &amp; Pacing Instructions
+                  </span>
+                  <input
+                    type="text"
+                    value={spInstructions}
+                    onChange={(e) => setSpInstructions(e.target.value)}
+                    placeholder="e.g. Allow natural pauses. Adjust emotional intensity based on student empathy."
+                    className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <label className="block space-y-1">
+                <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                  Patient Background (Lived Context)
+                </span>
+                <textarea
+                  rows={3}
+                  value={patientBackground}
+                  onChange={(e) => setPatientBackground(e.target.value)}
+                  placeholder="Full patient backstory, prior visit context, family history, and what the patient expects coming into the room..."
+                  className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+
+              {encounterType === "difficult_news" ? (
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  <label className="space-y-1">
+                    <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                      Emotional Progression &amp; Key Phrases (1 Stage per Line)
+                    </span>
+                    <textarea
+                      rows={5}
+                      value={scriptStagesText}
+                      onChange={(e) => setScriptStagesText(e.target.value)}
+                      placeholder={
+                        "Opening (Mildly anxious): Chief complaint...\nUpon Receiving News (Shock): 'Wait... what?' | 'Am I going to die?'\nFamily Concerns (Tearful): 'What about my kids?'"
+                      }
+                      className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                      Emotional Cues &amp; Family Concerns (1 per Line)
+                    </span>
+                    <textarea
+                      rows={5}
+                      value={privateWorriesText}
+                      onChange={(e) => setPrivateWorriesText(e.target.value)}
+                      placeholder={
+                        "My mother died from a brain tumor. Is the same thing going to happen to me?\nWhat about my kids?"
+                      }
+                      className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                    />
+                  </label>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  <label className="space-y-1">
+                    <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                      History Shared Only If Asked (1 Fact per Line)
+                    </span>
+                    <textarea
+                      rows={4}
+                      value={historyOnRequestText}
+                      onChange={(e) => setHistoryOnRequestText(e.target.value)}
+                      placeholder={
+                        "Pain started 2 days ago around the umbilicus and moved to RLQ.\nNausea without vomiting; low-grade fever since last night."
+                      }
+                      className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="font-stamp text-[11px] uppercase tracking-wider text-ink-muted">
+                      Private Worries / Emotional Cues (1 per Line)
+                    </span>
+                    <textarea
+                      rows={4}
+                      value={privateWorriesText}
+                      onChange={(e) => setPrivateWorriesText(e.target.value)}
+                      placeholder="Worried about missing work or needing surgery."
+                      className="w-full border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                    />
+                  </label>
+                </div>
+              )}
             </div>
 
             <div className="border-t border-rule pt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">

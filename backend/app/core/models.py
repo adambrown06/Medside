@@ -32,6 +32,9 @@ class History(Strict):
     on_request: list[str]
     never_volunteer: list[str]
     emotional_cues: list[str] = []
+    background: str = ""
+    script_stages: list[str] = []
+    sp_instructions: str = ""
 
 
 class ReasoningKey(Strict):
