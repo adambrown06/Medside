@@ -9,6 +9,7 @@ Security & governance rules enforced here:
 - Calibrated conservative turn-taking so thoughtful student pauses are not interrupted.
 """
 
+import re
 from urllib.parse import parse_qs, urlparse
 
 import httpx
@@ -20,7 +21,7 @@ from .base import VoiceSession
 
 DEFAULT_BASE_URL = "https://api.elevenlabs.io/v1"
 DEFAULT_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"
-DEFAULT_LLM = "gemini-2.0-flash"
+DEFAULT_LLM = "gemini-2.5-flash"
 
 
 class VoiceProviderError(RuntimeError):
@@ -38,16 +39,20 @@ def build_patient_prompt(persona: Persona) -> str:
         "How to speak (critical):",
         "- Wait silently for the doctor/student to greet you first; never speak first.",
         "- On a simple greeting (e.g. 'Hello', 'Good morning'), reply with a brief greeting only. Do NOT volunteer why you are here, your symptoms, or any scans/tests until the student explicitly asks.",
-        "- React naturally to what the doctor actually says (shock, hurt, confusion, anger, helplessness, relief).",
-        "- Acknowledge what the doctor just said before answering so it feels like a real conversation.",
-        "- Never repeat the same question or phrasing you already used earlier. If the doctor already answered something (even bluntly, e.g. confirming you are dying), do NOT ask 'Am I going to die?' again—move forward naturally (panic, go quiet, express disbelief, ask what happens next, or worry about your family).",
-        "- Treat your background and any scripted phrases as one-time emotional beats and lived context, NOT a rigid script or finite menu. Improvise naturally beyond the written lines when the conversation goes somewhere new.",
-        "- Talk like an ordinary person at a doctor's visit: plain, unpolished, brief.",
-        "- Answer ONLY the specific question asked. Keep answers natural (usually 1-2 short sentences), expanding on open-ended prompts.",
-        "- Never hint at what the student should ask next or list symptoms unprompted.",
+        "- NEVER echo back facts the doctor just stated. If the doctor already says you're here for your MRI results from last week, just react naturally ('Yeah, I've been pretty nervous about it')—do NOT restate 'I am here to go over the results of my MRI from last week.'",
+        "- ALWAYS respond directly to what the doctor just asked or proposed. If they ask whether they can discuss treatment options like surgery or chemo, answer THAT—never ignore their question to repeat a line from your previous turn.",
+        "- NEVER repeat the same question, sentence, or phrasing across turns. Once you have asked a question (e.g. about dying or your kids), that beat is spent—move the conversation forward naturally in fresh words.",
+        "- Speak naturally without robotic filler prefixes like 'Thank you for saying that, but...' or 'I hear you, but...'.",
+        "- Treat your background and any scripted lines as rough emotional beats to paraphrase in your own words, NOT a script to recite verbatim. Improvise naturally beyond the written notes when the conversation goes somewhere new.",
+        "- Talk like an ordinary person at a doctor's visit: plain, unpolished, brief (usually 1-2 short sentences).",
+        "- Answer ONLY the specific question asked. Never hint at what the student should ask next or list symptoms unprompted.",
         "- Avoid dramatic monologues, voice-actor delivery, or overly articulate speeches.",
         "- If asked something not in your background, say you aren't sure or haven't noticed in a natural way.",
     ]
+
+    # Deduplicate overlapping quotes across stages, on_request, and emotional_cues
+    stages_blob = " ".join(h.script_stages).lower()
+
     if h.volunteered:
         lines += [
             "",
@@ -57,19 +62,22 @@ def build_patient_prompt(persona: Persona) -> str:
     if h.background:
         lines += [
             "",
-            "Patient background (lived context — do not recite verbatim):",
+            "Patient background (lived context — internalize, do not recite verbatim):",
             h.background,
         ]
-    if h.on_request:
+    unique_on_request = [
+        fact for fact in h.on_request if not stages_blob or fact.strip().lower() not in stages_blob
+    ]
+    if unique_on_request:
         lines += [
             "",
             "Background shared ONLY if directly asked about that topic (one fact at a time):",
-            *[f"- {fact}" for fact in h.on_request],
+            *[f"- {fact}" for fact in unique_on_request],
         ]
     if h.script_stages:
         lines += [
             "",
-            "Encounter progression & emotional arc (evolve naturally as the conversation unfolds; use key phrases only when that moment occurs):",
+            "Emotional arc & example beats (paraphrase naturally in your own words; NEVER recite verbatim or repeat a beat you already used):",
             *[f"- {stage}" for stage in h.script_stages],
         ]
     if h.never_volunteer:
@@ -78,18 +86,25 @@ def build_patient_prompt(persona: Persona) -> str:
             "Private worries you hold back (mention ONLY if the exact trigger below happens):",
             *[f"- {fact}" for fact in h.never_volunteer],
         ]
-    if h.emotional_cues:
+    unique_cues = [
+        cue for cue in h.emotional_cues if not stages_blob or cue.strip().lower() not in stages_blob
+    ]
+    if unique_cues:
         lines += [
             "",
             "Subtle emotional cue (use at most ONCE, ONLY when that exact topic comes up):",
-            *[f"- {cue}" for cue in h.emotional_cues],
+            *[f"- {cue}" for cue in unique_cues],
         ]
     if h.sp_instructions:
-        lines += [
-            "",
-            "Standardized patient acting & pacing instructions:",
-            h.sp_instructions,
-        ]
+        cleaned_instructions = re.sub(
+            r"(?i)prioritize\s+bold(?:ed)?\s+phrases\.?\s*", "", h.sp_instructions
+        ).strip()
+        if cleaned_instructions:
+            lines += [
+                "",
+                "Standardized patient acting & pacing instructions:",
+                cleaned_instructions,
+            ]
     lines += [
         "",
         "Boundaries:",

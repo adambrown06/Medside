@@ -75,3 +75,5 @@ def test_voice_prompt_includes_sp_script_fields():
     assert "lost her mother to a brain tumor" in prompt
     assert "Upon Receiving the News" in prompt
     assert "Allow natural pauses and silence" in prompt
+    assert "Prioritize bolded phrases" not in prompt
+    assert prompt.lower().count("what about my kids?") == 1
