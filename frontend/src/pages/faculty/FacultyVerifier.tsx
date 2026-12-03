@@ -7,6 +7,7 @@ import { AudioPlayer, formatTime } from "@/components/ui/audio-player";
 import { OVERRIDE_REASONS, rubricStatus, type RubricDecision, type RubricStatus } from "@/data/facultyQueue";
 import {
   getEncounterById,
+  regradeEncounter,
   releaseEncounterReview,
   type NoteSectionFeedback,
   type NoteSectionKey,
@@ -30,7 +31,9 @@ export function FacultyVerifier() {
   const navigate = useNavigate();
   const facultyId = sessionStorage.getItem("crs_faculty_id") || "Dr. Elena Vance, MD";
 
-  const encounter = encounterId ? getEncounterById(encounterId) : undefined;
+  const [encounter, setEncounter] = useState(() =>
+    encounterId ? getEncounterById(encounterId) : undefined,
+  );
 
   const [leftTab, setLeftTab] = useState<"transcript" | "note">("transcript");
   const [selectedId, setSelectedId] = useState(encounter?.items[0]?.id ?? "");
@@ -320,6 +323,25 @@ export function FacultyVerifier() {
             <span className="hidden md:inline font-stamp text-[11px] text-ink-muted">
               REVIEWER: <strong className="text-ink">{facultyId}</strong>
             </span>
+            {!released && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  const updated = regradeEncounter(encounter.id);
+                  if (updated) {
+                    setEncounter(updated);
+                    setDecisions({});
+                    setFinalBand(updated.aiDraft.suggestedBand);
+                    setGradeLabel(updated.suggestedGrade ?? "Pass · Proficient");
+                    setFeedbackDraft(updated.aiDraft.overallFeedback);
+                  }
+                }}
+              >
+                Regrade with AI
+              </Button>
+            )}
             <Badge variant={released ? "verified" : "triage"}>
               {released ? "RELEASED TO STUDENT" : "AWAITING FACULTY RELEASE"}
             </Badge>

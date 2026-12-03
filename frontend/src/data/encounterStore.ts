@@ -352,3 +352,207 @@ export function releaseEncounterReview(
   writeEncounters(next);
   return updated;
 }
+
+export function regradeEncounter(encounterId: string): StoredEncounter | undefined {
+  const all = getAllEncounters();
+  const target = all.find((e) => e.id === encounterId);
+  if (!target) return undefined;
+
+  const studentTurns = target.transcript.filter((t) => t.speaker === "STUDENT");
+  const isDifficultNews =
+    target.items.some((i) => i.id.startsWith("dn-")) ||
+    /difficult news|bad news|biopsy|prognosis/i.test(target.caseTitle);
+
+  let items: FacultyRubricItem[];
+  if (isDifficultNews) {
+    const clarityTurn = studentTurns.find((t) =>
+      /\b(cancer|tumor|mass|lesion|adenocarcinoma|malignan|biopsy showed|mri showed|results show|scan shows)\b/i.test(
+        t.text,
+      ),
+    );
+    const preDisclosureTurns = clarityTurn
+      ? studentTurns.filter((t) => t.index < clarityTurn.index)
+      : studentTurns;
+    const perceptionTurn = preDisclosureTurns.find((t) =>
+      /(what (do you|have you|did they|were you)|your understanding|your expectations?|tell me what you know|know so far|been told|expecting to hear|what brings you|how much do you want to know)/i.test(
+        t.text,
+      ),
+    );
+    const warningTurn = preDisclosureTurns.find((t) =>
+      /(wish i had better|difficult news|bad news|not the news|unfortunately|serious news|are you ready|okay if we go over|prepare you)/i.test(
+        t.text,
+      ),
+    );
+    const empathyTurn = studentTurns.find((t) =>
+      /(i('m| am) (so )?sorry|hard (news )?to hear|i (completely )?understand|frighten|overwhelm|take a moment|sit and process|must be|lot to take in|lot at once)/i.test(
+        t.text,
+      ),
+    );
+    const supportTurn = studentTurns.find(
+      (t) =>
+        !/won't make|will not make|going to die/i.test(t.text) &&
+        /(\b(who|anyone|someone|somebody|family|friend|partner|spouse)\b.*\b(support|with you|at home|help|call|sit with|here with)\b|\b(support system|support at home|next steps?|follow[- ]?up|plan together|who can we call|bring someone|someone i can call|somebody.*call|surgery|chemo|treatment options?|weigh our options)\b)/i.test(
+          t.text,
+        ),
+    );
+    items = [
+      {
+        id: "dn-perception",
+        domain: "SPIKES · Perception",
+        criterion: "Assesses patient understanding and expectations before sharing results",
+        aiStatus: perceptionTurn ? "met" : "not_found",
+        quote: perceptionTurn?.text,
+        turnIndex: perceptionTurn?.index,
+        timeSec: perceptionTurn?.startSec ?? 0,
+        rationale: perceptionTurn
+          ? "Verified verbatim perception check prior to delivering results."
+          : "No perception check detected before sharing results.",
+      },
+      {
+        id: "dn-warning",
+        domain: "SPIKES · Warning Shot",
+        criterion: "Provides a brief warning shot or checks readiness before stating the diagnosis",
+        aiStatus: warningTurn ? "met" : "not_found",
+        quote: warningTurn?.text,
+        turnIndex: warningTurn?.index,
+        timeSec: warningTurn?.startSec ?? 0,
+        rationale: warningTurn
+          ? "Verified verbatim warning shot preparing the patient."
+          : "No explicit warning shot detected.",
+      },
+      {
+        id: "dn-clarity",
+        domain: "SPIKES · Knowledge",
+        criterion: "Communicates the result clearly in plain, jargon-free language",
+        aiStatus: clarityTurn ? "met" : "not_found",
+        quote: clarityTurn?.text,
+        turnIndex: clarityTurn?.index,
+        timeSec: clarityTurn?.startSec ?? 0,
+        rationale: clarityTurn
+          ? "Verified clear plain-language delivery of the biopsy finding."
+          : "No clear statement of the result detected in transcript.",
+      },
+      {
+        id: "dn-empathy",
+        domain: "NURSE · Empathy",
+        criterion: "Pauses and validates emotional response before transitioning to logistics",
+        aiStatus: empathyTurn ? "met" : "flagged",
+        quote: empathyTurn?.text,
+        turnIndex: empathyTurn?.index,
+        timeSec: empathyTurn?.startSec ?? (studentTurns[studentTurns.length - 1]?.startSec ?? 0),
+        rationale: empathyTurn
+          ? "Verified verbatim emotional validation in student turn."
+          : "Emotional pacing flagged for attending physician judgment.",
+      },
+      {
+        id: "dn-support",
+        domain: "SPIKES · Strategy & Support",
+        criterion: "Explores patient support systems and outlines immediate next steps",
+        aiStatus: supportTurn ? "met" : "not_found",
+        quote: supportTurn?.text,
+        turnIndex: supportTurn?.index,
+        timeSec: supportTurn?.startSec ?? 0,
+        rationale: supportTurn
+          ? "Verified verbatim exploration of support and next steps."
+          : "Support network or collaborative next step not detected.",
+      },
+    ];
+  } else {
+    const firstStudent = studentTurns[0];
+    const empathyTurn = studentTurns.find((t) =>
+      /sorry|worried|scary|frighten|understand|hard|difficult|concern/i.test(t.text),
+    );
+    const historyTurn = studentTurns.find((t) =>
+      /when|start|how long|worse|better|pain|symptom|fever|travel|smoke|family/i.test(t.text),
+    );
+    items = [
+      {
+        id: "c-open",
+        domain: "Communication",
+        criterion: "Opens with a clear, open-ended prompt",
+        aiStatus: firstStudent ? "met" : "not_found",
+        quote: firstStudent?.text,
+        turnIndex: firstStudent?.index,
+        timeSec: firstStudent?.startSec ?? 0,
+        rationale: firstStudent
+          ? "Verified verbatim opening prompt in student turn 1."
+          : "No opening prompt detected.",
+      },
+      {
+        id: "c-history",
+        domain: "History Taking",
+        criterion: "Elicits focused timeline, modifiers, and associated symptoms",
+        aiStatus: historyTurn ? "met" : "not_found",
+        quote: historyTurn?.text,
+        turnIndex: historyTurn?.index,
+        timeSec: historyTurn?.startSec ?? 0,
+        rationale: historyTurn
+          ? "Verified verbatim symptom inquiry in transcript."
+          : "No focused symptom timeline inquiry detected.",
+      },
+      {
+        id: "c-empathy",
+        domain: "NURSE · Empathy",
+        criterion: "Acknowledges patient emotional cues and worries",
+        aiStatus: empathyTurn ? "met" : "flagged",
+        quote: empathyTurn?.text,
+        turnIndex: empathyTurn?.index,
+        timeSec: empathyTurn?.startSec ?? (studentTurns[studentTurns.length - 1]?.startSec ?? 0),
+        rationale: empathyTurn
+          ? "Verified verbatim empathetic acknowledgment."
+          : "Empathy cue not clearly detected; flagged for faculty review.",
+      },
+      {
+        id: "c-note",
+        domain: "Clinical Reasoning",
+        criterion: "Synthesizes a coherent problem representation and prioritized differential",
+        aiStatus:
+          target.note.differential.length > 0 && target.note.problemRepresentation.trim()
+            ? "met"
+            : "partial",
+        noteField: "differential",
+        rationale:
+          target.note.differential.length > 0
+            ? `Student listed ${target.note.differential.length} differential item(s) with supporting reasoning.`
+            : "Differential diagnosis incomplete.",
+      },
+    ];
+  }
+
+  const metCount = items.filter((i) => i.aiStatus === "met").length;
+  const hasFlagged = items.some((i) => i.aiStatus === "flagged");
+  const ratio = items.length > 0 ? metCount / items.length : 0;
+
+  let suggestedBand = "Needs Remediation — Incomplete Assessment";
+  let suggestedGrade = "Needs Remediation";
+  if (!hasFlagged && ratio >= 0.99) {
+    suggestedBand = "Entrustable — Complete & Empathetic";
+    suggestedGrade = "Honors · Distinction";
+  } else if (!hasFlagged && ratio >= 0.75) {
+    suggestedBand = "Proficient — Targeted Follow-Up";
+    suggestedGrade = "Pass · Proficient";
+  } else if (ratio >= 0.5) {
+    suggestedBand = isDifficultNews
+      ? "Developing — Review Emotional Pacing"
+      : "Developing — Review Interview Breadth";
+    suggestedGrade = "Borderline · Developing";
+  }
+
+  const updated: StoredEncounter = {
+    ...target,
+    suggestedGrade,
+    aiDraft: {
+      label: "AI-GENERATED PRE-GRADE · AWAITING FACULTY REVIEW",
+      suggestedBand,
+      transcriptSummary: `${target.studentId} completed ${studentTurns.length} interview turns (${target.caseTitle}) and submitted a structured note. ${metCount} of ${items.length} rubric criteria were matched verbatim.`,
+      overallFeedback:
+        ratio >= 0.75 && !hasFlagged
+          ? "Clear, structured clinical interview with verified history gathering, empathetic communication, and coherent reasoning in your post-encounter note."
+          : "Significant gaps were identified in this encounter. Review the flagged and missed rubric items below before releasing feedback.",
+    },
+    items,
+  };
+
+  writeEncounters(all.map((e) => (e.id === encounterId ? updated : e)));
+  return updated;
+}
