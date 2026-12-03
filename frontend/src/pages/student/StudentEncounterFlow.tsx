@@ -335,14 +335,34 @@ function StudentEncounterFlowInner() {
         .filter(Boolean),
       uncertainty: uncertainty.trim(),
     };
-    const saved = submitStudentEncounter({
-      studentId,
-      cohort,
-      caseData: baseCase,
-      turns: turns.map((t) => ({ speaker: t.speaker, timeSec: t.timeSec, text: t.text })),
-      note: notePayload,
-      audioDataUrl,
-    });
+    let savedId = `enc-${Date.now()}`;
+    try {
+      const saved = submitStudentEncounter({
+        studentId,
+        cohort,
+        caseData: baseCase,
+        turns: turns.map((t) => ({ speaker: t.speaker, timeSec: t.timeSec, text: t.text })),
+        note: notePayload,
+        audioDataUrl,
+      });
+      savedId = saved.id;
+    } catch {
+      try {
+        const saved = submitStudentEncounter({
+          studentId,
+          cohort,
+          caseData: baseCase,
+          turns: turns.map((t) => ({ speaker: t.speaker, timeSec: t.timeSec, text: t.text })),
+          note: notePayload,
+        });
+        savedId = saved.id;
+      } catch (err) {
+        setNoteError(
+          err instanceof Error ? err.message : "Unable to save encounter locally. Please try again.",
+        );
+        return;
+      }
+    }
     // Also persist to backend DB & run live Claude pre-grading when backend session is active
     void api
       .submitStudentEncounter({
@@ -368,7 +388,7 @@ function StudentEncounterFlowInner() {
         voice_session_id: voiceSessionId,
       })
       .catch(() => {});
-    setSubmittedEncounterId(saved.id);
+    setSubmittedEncounterId(savedId);
     setStage("submitted");
   };
 
