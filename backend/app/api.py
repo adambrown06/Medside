@@ -368,6 +368,17 @@ def create_app(
 
         return parse_case_script_text(text, model=settings.scorer_model).model_dump()
 
+    @app.post("/encounters/grade")
+    def grade_encounter_live(body: dict):
+        """Run semantic Claude AI grading on a transcript + note + rubric items."""
+        from app.scoring.live_grader import GradeEncounterRequest, grade_encounter_with_claude
+
+        req = GradeEncounterRequest.model_validate(body)
+        try:
+            return grade_encounter_with_claude(req, model=settings.scorer_model)
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
     @app.post("/faculty/cases", status_code=201)
     def create_case(body: Case, actor: FacultyActor):
         """Persist a faculty-authored case to the database. Scorer key stays isolated."""

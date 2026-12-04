@@ -4,8 +4,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SplitPane } from "@/components/ui/split-pane";
 import { AudioPlayer, formatTime } from "@/components/ui/audio-player";
-import { OVERRIDE_REASONS, rubricStatus, type RubricDecision, type RubricStatus } from "@/data/facultyQueue";
 import {
+  OVERRIDE_REASONS,
+  getEvidenceLinks,
+  rubricStatus,
+  type RubricDecision,
+  type RubricStatus,
+} from "@/data/facultyQueue";
+import {
+  applyAiGradeToEncounter,
   getEncounterById,
   regradeEncounter,
   releaseEncounterReview,
@@ -73,6 +80,7 @@ export function FacultyVerifier() {
   >(() => encounter?.review?.decisions ?? {});
   const [aiFeedbackOpen, setAiFeedbackOpen] = useState(false);
   const [pickingEvidence, setPickingEvidence] = useState(false);
+  const [regrading, setRegrading] = useState(false);
   const [aiCalibrationFeedback, setAiCalibrationFeedback] = useState(
     encounter?.review?.aiCalibrationFeedback ?? "",
   );
@@ -171,7 +179,8 @@ export function FacultyVerifier() {
       setLeftTab("note");
     } else {
       setLeftTab("transcript");
-      const targetSec = decisions[id]?.evidenceTimeSec ?? item.timeSec;
+      const linked = getEvidenceLinks(decisions[id]);
+      const targetSec = linked.length > 0 ? linked[0].timeSec : item.timeSec;
       if (targetSec !== undefined) setAudioSec(Math.min(targetSec, timelineDurationSec));
     }
   };
@@ -211,30 +220,95 @@ export function FacultyVerifier() {
     });
   };
 
-  const handleLinkEvidence = (turnIndex: number, timeSec: number, quote: string) => {
+  const handleToggleEvidence = (turnIndex: number, timeSec: number, quote: string) => {
     if (!selectedItem) return;
     const id = selectedItem.id;
-    setDecisions((prev) => ({
-      ...prev,
-      [id]: {
-        ...prev[id],
-        action: prev[id]?.action ?? rubricStatus(selectedItem.aiStatus),
-        evidenceTurnIndex: turnIndex,
-        evidenceTimeSec: timeSec,
-        evidenceQuote: quote,
-      },
-    }));
+    setDecisions((prev) => {
+      const existing = prev[id];
+      const currentLinks = getEvidenceLinks(existing);
+      const exists = currentLinks.some((l) => l.turnIndex === turnIndex);
+      const nextLinks = exists
+        ? currentLinks.filter((l) => l.turnIndex !== turnIndex)
+        : [...currentLinks, { turnIndex, timeSec, quote }].sort((a, b) => a.turnIndex - b.turnIndex);
+      return {
+        ...prev,
+        [id]: {
+          ...existing,
+          action: existing?.action ?? rubricStatus(selectedItem.aiStatus),
+          evidenceLinks: nextLinks,
+          evidenceTurnIndex: nextLinks[0]?.turnIndex,
+          evidenceTimeSec: nextLinks[0]?.timeSec,
+          evidenceQuote: nextLinks[0]?.quote,
+        },
+      };
+    });
     setAudioSec(Math.min(timeSec, timelineDurationSec));
-    setPickingEvidence(false);
   };
 
-  const handleClearEvidence = (id: string) => {
+  const handleRemoveEvidence = (id: string, turnIndex: number) => {
     setDecisions((prev) => {
       const existing = prev[id];
       if (!existing) return prev;
-      const { evidenceTurnIndex: _i, evidenceTimeSec: _t, evidenceQuote: _q, ...rest } = existing;
-      return { ...prev, [id]: rest };
+      const nextLinks = getEvidenceLinks(existing).filter((l) => l.turnIndex !== turnIndex);
+      return {
+        ...prev,
+        [id]: {
+          ...existing,
+          evidenceLinks: nextLinks,
+          evidenceTurnIndex: nextLinks[0]?.turnIndex,
+          evidenceTimeSec: nextLinks[0]?.timeSec,
+          evidenceQuote: nextLinks[0]?.quote,
+        },
+      };
     });
+  };
+
+  const handleRegradeWithAi = async () => {
+    if (!encounter || released || regrading) return;
+    setRegrading(true);
+    try {
+      const graded = await api.gradeEncounter({
+        case_title: encounter.caseTitle,
+        student_id: encounter.studentId,
+        transcript: encounter.transcript.map((t) => ({
+          index: t.index,
+          speaker: t.speaker,
+          text: t.text,
+          start_sec: t.startSec,
+        })),
+        note: {
+          problem_representation: encounter.note.problemRepresentation,
+          differential: encounter.note.differential,
+          tests: encounter.note.tests,
+          uncertainty: encounter.note.uncertainty,
+        },
+        items: encounter.items.map((i) => ({
+          id: i.id,
+          domain: i.domain,
+          criterion: i.criterion,
+          source: i.noteField ? "note" : "transcript",
+        })),
+      });
+      const updated = applyAiGradeToEncounter(encounter.id, graded);
+      if (updated) {
+        setEncounter(updated);
+        setDecisions({});
+        setFinalBand(updated.aiDraft.suggestedBand);
+        setGradeLabel(updated.suggestedGrade ?? "Pass · Proficient");
+        setFeedbackDraft(updated.aiDraft.overallFeedback);
+      }
+    } catch {
+      const updated = regradeEncounter(encounter.id);
+      if (updated) {
+        setEncounter(updated);
+        setDecisions({});
+        setFinalBand(updated.aiDraft.suggestedBand);
+        setGradeLabel(updated.suggestedGrade ?? "Pass · Proficient");
+        setFeedbackDraft(updated.aiDraft.overallFeedback);
+      }
+    } finally {
+      setRegrading(false);
+    }
   };
 
   const handleSavePin = (turnIndex: number, timeSec: number) => {
@@ -328,18 +402,10 @@ export function FacultyVerifier() {
                 type="button"
                 size="sm"
                 variant="secondary"
-                onClick={() => {
-                  const updated = regradeEncounter(encounter.id);
-                  if (updated) {
-                    setEncounter(updated);
-                    setDecisions({});
-                    setFinalBand(updated.aiDraft.suggestedBand);
-                    setGradeLabel(updated.suggestedGrade ?? "Pass · Proficient");
-                    setFeedbackDraft(updated.aiDraft.overallFeedback);
-                  }
-                }}
+                disabled={regrading}
+                onClick={() => void handleRegradeWithAi()}
               >
-                Regrade with AI
+                {regrading ? "Regrading with AI…" : "Regrade with AI"}
               </Button>
             )}
             <Badge variant={released ? "verified" : "triage"}>
@@ -507,14 +573,14 @@ export function FacultyVerifier() {
                   {pickingEvidence && selectedItem && !released && (
                     <div className="flex flex-wrap items-center justify-between gap-2 border border-accent bg-accent-tint px-3 py-2 text-xs">
                       <span className="font-stamp text-accent">
-                        SELECT EVIDENCE LINE FOR: {selectedItem.domain.toUpperCase()}
+                        CLICK ANY STUDENT LINES TO TAG FOR: {selectedItem.domain.toUpperCase()}
                       </span>
                       <button
                         type="button"
                         onClick={() => setPickingEvidence(false)}
-                        className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted hover:text-ink cursor-pointer"
+                        className="font-stamp text-[10px] uppercase tracking-wider bg-accent text-paper-elevated px-2.5 py-0.5 cursor-pointer"
                       >
-                        Cancel
+                        Done
                       </button>
                     </div>
                   )}
@@ -522,11 +588,11 @@ export function FacultyVerifier() {
                     {transcript.map((turn) => {
                       const isCurrentTime = turn.index === activeTurnIndex;
                       const selectedDec = selectedItem ? decisions[selectedItem.id] : undefined;
-                      const isFacultyTagged = selectedDec?.evidenceTurnIndex === turn.index;
+                      const linkedList = getEvidenceLinks(selectedDec);
+                      const isFacultyTagged = linkedList.some((l) => l.turnIndex === turn.index);
                       const isCited =
                         isFacultyTagged ||
-                        (selectedDec?.evidenceTurnIndex === undefined &&
-                          selectedItem?.turnIndex === turn.index);
+                        (linkedList.length === 0 && selectedItem?.turnIndex === turn.index);
                       const turnPins = pins.filter((p) => p.turnIndex === turn.index);
                       const isComposing = pinningTurn === turn.index;
 
@@ -538,7 +604,7 @@ export function FacultyVerifier() {
                           }}
                           onClick={() => {
                             if (pickingEvidence && !released && selectedItem && turn.speaker === "STUDENT") {
-                              handleLinkEvidence(turn.index, turn.startSec, turn.text);
+                              handleToggleEvidence(turn.index, turn.startSec, turn.text);
                             } else {
                               handleSeek(turn.startSec);
                             }
@@ -578,15 +644,17 @@ export function FacultyVerifier() {
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      handleLinkEvidence(turn.index, turn.startSec, turn.text);
+                                      handleToggleEvidence(turn.index, turn.startSec, turn.text);
                                     }}
                                     className={
-                                      pickingEvidence
+                                      isFacultyTagged
                                         ? "font-stamp text-[10px] uppercase tracking-wider bg-accent text-paper-elevated px-2 py-0.5 cursor-pointer"
-                                        : "font-stamp text-[10px] uppercase tracking-wider text-ink-muted hover:text-accent cursor-pointer"
+                                        : pickingEvidence
+                                          ? "font-stamp text-[10px] uppercase tracking-wider border border-accent text-accent px-2 py-0.5 hover:bg-accent hover:text-paper-elevated cursor-pointer"
+                                          : "font-stamp text-[10px] uppercase tracking-wider text-ink-muted hover:text-accent cursor-pointer"
                                     }
                                   >
-                                    {isFacultyTagged ? "Linked Evidence" : "Link as Evidence"}
+                                    {isFacultyTagged ? "Linked ✓" : "+ Evidence"}
                                   </button>
                                 )}
                                 <button
@@ -861,11 +929,16 @@ export function FacultyVerifier() {
                         {item.criterion}
                       </p>
                       <p className="text-xs text-ink-muted">{item.rationale}</p>
-                      {decisions[item.id]?.evidenceTimeSec !== undefined && (
-                        <p className="font-stamp text-[10px] uppercase tracking-wider text-accent">
-                          Faculty evidence linked @ {formatTime(decisions[item.id].evidenceTimeSec!)}
-                        </p>
-                      )}
+                      {(() => {
+                        const links = getEvidenceLinks(decisions[item.id]);
+                        if (links.length === 0) return null;
+                        return (
+                          <p className="font-stamp text-[10px] uppercase tracking-wider text-accent">
+                            Faculty evidence ({links.length}) @{" "}
+                            {links.map((l) => formatTime(l.timeSec)).join(", ")}
+                          </p>
+                        );
+                      })()}
                     </button>
                   );
                 })}
@@ -925,48 +998,64 @@ export function FacultyVerifier() {
                             </Button>
                           ))}
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-rule">
-                          {decisions[selectedItem.id]?.evidenceTimeSec !== undefined ? (
-                            <>
-                              <span className="font-stamp text-[10px] uppercase tracking-wider text-accent">
-                                Evidence linked @ {formatTime(decisions[selectedItem.id].evidenceTimeSec!)}
-                              </span>
-                              <div className="flex items-center gap-2">
-                                <button
+                        <div className="space-y-1.5 pt-1.5 border-t border-rule">
+                          {(() => {
+                            const links = getEvidenceLinks(decisions[selectedItem.id]);
+                            return (
+                              <>
+                                {links.length > 0 && (
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted">
+                                      Linked:
+                                    </span>
+                                    {links.map((lk) => (
+                                      <span
+                                        key={lk.turnIndex}
+                                        className="inline-flex items-center gap-1 border border-accent/40 bg-accent-tint px-2 py-0.5 font-stamp text-[10px] text-accent"
+                                      >
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setLeftTab("transcript");
+                                            setAudioSec(Math.min(lk.timeSec, timelineDurationSec));
+                                          }}
+                                          className="hover:underline cursor-pointer"
+                                        >
+                                          {formatTime(lk.timeSec)}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          aria-label={`Remove evidence at ${formatTime(lk.timeSec)}`}
+                                          onClick={() =>
+                                            handleRemoveEvidence(selectedItem.id, lk.turnIndex)
+                                          }
+                                          className="text-ink-muted hover:text-highlight cursor-pointer"
+                                        >
+                                          ×
+                                        </button>
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                                <Button
                                   type="button"
+                                  size="sm"
+                                  variant={pickingEvidence ? "primary" : "secondary"}
+                                  className="w-full"
                                   onClick={() => {
                                     setLeftTab("transcript");
-                                    setPickingEvidence(true);
+                                    setPickingEvidence((p) => !p);
                                   }}
-                                  className="font-stamp text-[10px] uppercase tracking-wider text-accent hover:underline cursor-pointer"
                                 >
-                                  Change Line
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleClearEvidence(selectedItem.id)}
-                                  className="font-stamp text-[10px] uppercase tracking-wider text-ink-muted hover:text-highlight cursor-pointer"
-                                >
-                                  Clear
-                                </button>
-                              </div>
-                            </>
-                          ) : (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant={pickingEvidence ? "primary" : "secondary"}
-                              className="w-full"
-                              onClick={() => {
-                                setLeftTab("transcript");
-                                setPickingEvidence((p) => !p);
-                              }}
-                            >
-                              {pickingEvidence
-                                ? "Click a Student Line in Transcript…"
-                                : "Tag Exact Evidence Line in Transcript"}
-                            </Button>
-                          )}
+                                  {pickingEvidence
+                                    ? "Done Tagging Evidence Lines"
+                                    : links.length > 0
+                                      ? "Add / Edit Evidence Lines in Transcript"
+                                      : "Tag Evidence Lines in Transcript"}
+                                </Button>
+                              </>
+                            );
+                          })()}
                         </div>
                         <input
                           type="text"

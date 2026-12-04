@@ -144,6 +144,32 @@ export const api = {
       body: JSON.stringify(casePayload),
     }),
 
+  gradeEncounter: (payload: {
+    case_title: string;
+    student_id: string;
+    transcript: Array<{ index: number; speaker: string; text: string; start_sec: number }>;
+    note: ClinicalNote;
+    items: Array<{ id: string; domain: string; criterion: string; source: "transcript" | "note" }>;
+  }) =>
+    request<{
+      graded_by: string;
+      items: Array<{
+        id: string;
+        aiStatus: "met" | "not_found" | "flagged";
+        turnIndex?: number | null;
+        timeSec?: number | null;
+        quote?: string | null;
+        rationale: string;
+      }>;
+      suggestedBand: string;
+      suggestedGrade: string;
+      transcriptSummary: string;
+      overallFeedback: string;
+    }>("/encounters/grade", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
   releaseReview: (encounterId: string, decision: Record<string, unknown>) =>
     request<{ state: string }>(`/faculty/encounters/${encounterId}/review`, {
       method: "POST",

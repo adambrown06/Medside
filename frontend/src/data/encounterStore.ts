@@ -556,3 +556,54 @@ export function regradeEncounter(encounterId: string): StoredEncounter | undefin
   writeEncounters(all.map((e) => (e.id === encounterId ? updated : e)));
   return updated;
 }
+
+export function applyAiGradeToEncounter(
+  encounterId: string,
+  aiGrade: {
+    items: Array<{
+      id: string;
+      aiStatus: "met" | "not_found" | "flagged";
+      turnIndex?: number | null;
+      timeSec?: number | null;
+      quote?: string | null;
+      rationale: string;
+    }>;
+    suggestedBand: string;
+    suggestedGrade: string;
+    transcriptSummary: string;
+    overallFeedback: string;
+  },
+): StoredEncounter | undefined {
+  const all = getAllEncounters();
+  const target = all.find((e) => e.id === encounterId);
+  if (!target) return undefined;
+
+  const byId = new Map(aiGrade.items.map((i) => [i.id, i]));
+  const updatedItems = target.items.map((orig) => {
+    const graded = byId.get(orig.id);
+    if (!graded) return orig;
+    return {
+      ...orig,
+      aiStatus: graded.aiStatus,
+      turnIndex: graded.turnIndex ?? undefined,
+      timeSec: graded.timeSec ?? (orig.noteField ? undefined : 0),
+      quote: graded.quote ?? undefined,
+      rationale: graded.rationale,
+    };
+  });
+
+  const updated: StoredEncounter = {
+    ...target,
+    suggestedGrade: aiGrade.suggestedGrade,
+    aiDraft: {
+      label: "CLAUDE AI PRE-GRADE · AWAITING FACULTY REVIEW",
+      suggestedBand: aiGrade.suggestedBand,
+      transcriptSummary: aiGrade.transcriptSummary,
+      overallFeedback: aiGrade.overallFeedback,
+    },
+    items: updatedItems,
+  };
+
+  writeEncounters(all.map((e) => (e.id === encounterId ? updated : e)));
+  return updated;
+}

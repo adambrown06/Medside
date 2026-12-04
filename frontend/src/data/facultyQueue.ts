@@ -193,15 +193,37 @@ export const OVERRIDE_REASONS = [
   "Timing / clinical nuance",
 ];
 
+export type EvidenceLink = {
+  turnIndex: number;
+  timeSec: number;
+  quote: string;
+};
+
 export type RubricStatus = "verified" | "missing" | "flagged";
 export type RubricDecision = {
   action: RubricStatus | "approved" | "overridden";
   reason?: string;
   note?: string;
+  evidenceLinks?: EvidenceLink[];
   evidenceTurnIndex?: number;
   evidenceTimeSec?: number;
   evidenceQuote?: string;
 };
+
+export function getEvidenceLinks(dec?: RubricDecision): EvidenceLink[] {
+  if (!dec) return [];
+  if (dec.evidenceLinks && dec.evidenceLinks.length > 0) return dec.evidenceLinks;
+  if (dec.evidenceTurnIndex !== undefined && dec.evidenceQuote) {
+    return [
+      {
+        turnIndex: dec.evidenceTurnIndex,
+        timeSec: dec.evidenceTimeSec ?? 0,
+        quote: dec.evidenceQuote,
+      },
+    ];
+  }
+  return [];
+}
 
 /** Final status of a rubric item: faculty decision wins, otherwise the AI's call. */
 export function rubricStatus(

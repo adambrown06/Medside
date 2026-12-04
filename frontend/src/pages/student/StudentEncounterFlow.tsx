@@ -8,7 +8,11 @@ import { formatTime } from "@/components/ui/audio-player";
 import { SupportModal } from "@/components/student/SupportModal";
 import { generatePatientReply } from "@/data/studentCases";
 import { getAllStudentCases } from "@/data/caseStore";
-import { submitStudentEncounter } from "@/data/encounterStore";
+import {
+  applyAiGradeToEncounter,
+  getEncounterById,
+  submitStudentEncounter,
+} from "@/data/encounterStore";
 import { api } from "@/lib/api";
 
 type Stage = "door" | "interview" | "note" | "submitted";
@@ -388,6 +392,37 @@ function StudentEncounterFlowInner() {
         voice_session_id: voiceSessionId,
       })
       .catch(() => {});
+    // Run real Claude AI semantic grading on the submitted encounter and update local record
+    const savedRecord = getEncounterById(savedId);
+    if (savedRecord) {
+      void api
+        .gradeEncounter({
+          case_title: savedRecord.caseTitle,
+          student_id: savedRecord.studentId,
+          transcript: savedRecord.transcript.map((t) => ({
+            index: t.index,
+            speaker: t.speaker,
+            text: t.text,
+            start_sec: t.startSec,
+          })),
+          note: {
+            problem_representation: notePayload.problemRepresentation,
+            differential: notePayload.differential,
+            tests: notePayload.tests,
+            uncertainty: notePayload.uncertainty,
+          },
+          items: savedRecord.items.map((i) => ({
+            id: i.id,
+            domain: i.domain,
+            criterion: i.criterion,
+            source: i.noteField ? "note" : "transcript",
+          })),
+        })
+        .then((graded) => {
+          applyAiGradeToEncounter(savedId, graded);
+        })
+        .catch(() => {});
+    }
     setSubmittedEncounterId(savedId);
     setStage("submitted");
   };

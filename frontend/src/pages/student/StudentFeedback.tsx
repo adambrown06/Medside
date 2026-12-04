@@ -1,4 +1,4 @@
-import { rubricStatus } from "@/data/facultyQueue";
+import { getEvidenceLinks, rubricStatus } from "@/data/facultyQueue";
 import { Link, useParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -176,11 +176,28 @@ export function StudentFeedback() {
                     <Badge variant={badgeVariant}>{badgeLabel}</Badge>
                   </div>
                   <p className="font-serif text-base text-ink">{item.criterion}</p>
-                  {(review.decisions[item.id]?.evidenceQuote ?? item.quote) && (
-                    <p className="border-l-2 border-accent bg-accent-tint/60 pl-3 py-1.5 text-sm text-ink">
-                      “{review.decisions[item.id]?.evidenceQuote ?? item.quote}”
-                    </p>
-                  )}
+                  {(() => {
+                    const links = getEvidenceLinks(review.decisions[item.id]);
+                    if (links.length > 0) {
+                      return (
+                        <div className="space-y-1.5">
+                          {links.map((lk) => (
+                            <p
+                              key={lk.turnIndex}
+                              className="border-l-2 border-accent bg-accent-tint/60 pl-3 py-1.5 text-sm text-ink"
+                            >
+                              “{lk.quote}”
+                            </p>
+                          ))}
+                        </div>
+                      );
+                    }
+                    return item.quote ? (
+                      <p className="border-l-2 border-accent bg-accent-tint/60 pl-3 py-1.5 text-sm text-ink">
+                        “{item.quote}”
+                      </p>
+                    ) : null;
+                  })()}
                   <p className="text-xs text-ink-muted">{item.rationale}</p>
                 </div>
               );
