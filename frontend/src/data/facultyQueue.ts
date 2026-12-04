@@ -187,6 +187,7 @@ export const FACULTY_ENCOUNTERS: FacultyEncounterRecord[] = [
 ];
 
 export const OVERRIDE_REASONS = [
+  "Actually met criteria",
   "Found in transcript (AI missed)",
   "Not met (AI false positive)",
   "Tagged wrong transcript line",

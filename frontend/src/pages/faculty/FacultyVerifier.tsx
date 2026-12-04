@@ -590,9 +590,8 @@ export function FacultyVerifier() {
                       const selectedDec = selectedItem ? decisions[selectedItem.id] : undefined;
                       const linkedList = getEvidenceLinks(selectedDec);
                       const isFacultyTagged = linkedList.some((l) => l.turnIndex === turn.index);
-                      const isCited =
-                        isFacultyTagged ||
-                        (linkedList.length === 0 && selectedItem?.turnIndex === turn.index);
+                      const isAiCited = selectedItem?.turnIndex === turn.index;
+                      const isCited = isFacultyTagged || isAiCited;
                       const turnPins = pins.filter((p) => p.turnIndex === turn.index);
                       const isComposing = pinningTurn === turn.index;
 

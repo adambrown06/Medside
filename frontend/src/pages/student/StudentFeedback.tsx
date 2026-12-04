@@ -178,25 +178,24 @@ export function StudentFeedback() {
                   <p className="font-serif text-base text-ink">{item.criterion}</p>
                   {(() => {
                     const links = getEvidenceLinks(review.decisions[item.id]);
-                    if (links.length > 0) {
-                      return (
-                        <div className="space-y-1.5">
-                          {links.map((lk) => (
-                            <p
-                              key={lk.turnIndex}
-                              className="border-l-2 border-accent bg-accent-tint/60 pl-3 py-1.5 text-sm text-ink"
-                            >
-                              “{lk.quote}”
-                            </p>
-                          ))}
-                        </div>
-                      );
+                    const quotes: string[] = [];
+                    if (item.quote) quotes.push(item.quote);
+                    for (const lk of links) {
+                      if (!quotes.includes(lk.quote)) quotes.push(lk.quote);
                     }
-                    return item.quote ? (
-                      <p className="border-l-2 border-accent bg-accent-tint/60 pl-3 py-1.5 text-sm text-ink">
-                        “{item.quote}”
-                      </p>
-                    ) : null;
+                    if (quotes.length === 0) return null;
+                    return (
+                      <div className="space-y-1.5">
+                        {quotes.map((q, idx) => (
+                          <p
+                            key={idx}
+                            className="border-l-2 border-accent bg-accent-tint/60 pl-3 py-1.5 text-sm text-ink"
+                          >
+                            “{q}”
+                          </p>
+                        ))}
+                      </div>
+                    );
                   })()}
                   <p className="text-xs text-ink-muted">{item.rationale}</p>
                 </div>
