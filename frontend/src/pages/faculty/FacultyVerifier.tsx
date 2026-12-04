@@ -618,7 +618,11 @@ export function FacultyVerifier() {
                       const selectedDec = selectedItem ? decisions[selectedItem.id] : undefined;
                       const linkedList = getEvidenceLinks(selectedDec);
                       const isFacultyTagged = linkedList.some((l) => l.turnIndex === turn.index);
-                      const isAiCited = selectedItem?.turnIndex === turn.index;
+                      const selectedStatus = selectedItem
+                        ? rubricStatus(selectedItem.aiStatus, selectedDec)
+                        : "missing";
+                      const isAiCited =
+                        selectedStatus !== "missing" && selectedItem?.turnIndex === turn.index;
                       const isCited = isFacultyTagged || isAiCited;
                       const turnPins = pins.filter((p) => p.turnIndex === turn.index);
                       const isComposing = pinningTurn === turn.index;
@@ -658,8 +662,7 @@ export function FacultyVerifier() {
                               )}
                               {isCited && (
                                 <Badge variant="verified">
-                                  {isFacultyTagged ? "FACULTY TAGGED" : "AI VERIFIED"} ·{" "}
-                                  {formatTime(turn.startSec)}
+                                  RUBRIC CRITERIA MET · {formatTime(turn.startSec)}
                                 </Badge>
                               )}
                             </div>
