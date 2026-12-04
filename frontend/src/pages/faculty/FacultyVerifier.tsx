@@ -188,10 +188,38 @@ export function FacultyVerifier() {
   const handleSetStatus = (id: string, status: RubricStatus) => {
     const item = items.find((i) => i.id === id);
     const aiInitial = item ? rubricStatus(item.aiStatus) : status;
-    setDecisions((prev) => ({
-      ...prev,
-      [id]: { ...prev[id], action: status },
-    }));
+    const nextDecisions: Record<string, RubricDecision> = {
+      ...decisions,
+      [id]: { ...decisions[id], action: status },
+    };
+    setDecisions(nextDecisions);
+
+    // Automatically update suggested band & grade based on current rubric statuses
+    const verifiedCount = items.filter(
+      (i) => rubricStatus(i.aiStatus, nextDecisions[i.id]) === "verified",
+    ).length;
+    const hasFlagged = items.some(
+      (i) => rubricStatus(i.aiStatus, nextDecisions[i.id]) === "flagged",
+    );
+    const ratio = items.length > 0 ? verifiedCount / items.length : 0;
+    const isDn = items.some((i) => i.id.startsWith("dn-"));
+
+    if (!hasFlagged && ratio >= 0.9) {
+      setFinalBand("Entrustable — Complete & Empathetic");
+      setGradeLabel("Honors · Distinction");
+    } else if (!hasFlagged && ratio >= 0.6) {
+      setFinalBand("Proficient — Targeted Follow-Up");
+      setGradeLabel("Pass · Proficient");
+    } else if (ratio >= 0.4) {
+      setFinalBand(
+        isDn ? "Developing — Review Emotional Pacing" : "Developing — Review Interview Breadth",
+      );
+      setGradeLabel("Borderline · Developing");
+    } else {
+      setFinalBand("Needs Remediation — Incomplete Assessment");
+      setGradeLabel("Needs Remediation");
+    }
+
     if (status !== aiInitial) {
       setAiFeedbackOpen(true);
     }
