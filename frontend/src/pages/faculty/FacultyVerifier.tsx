@@ -462,7 +462,8 @@ export function FacultyVerifier() {
               EVIDENCE &amp; COACHING
             </dt>
             <dd className="text-sm font-medium text-ink mt-1">
-              {items.filter((i) => i.aiStatus === "met").length} / {items.length} AI Verified
+              {items.filter((i) => rubricStatus(i.aiStatus, decisions[i.id]) === "verified").length} /{" "}
+              {items.length} Rubric Criteria Met
             </dd>
             <p className="text-xs text-ink-muted mt-0.5">
               {pins.length} transcript pin(s) · {noteCommentCount} note comment(s)
