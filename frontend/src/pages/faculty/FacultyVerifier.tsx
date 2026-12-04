@@ -619,11 +619,7 @@ export function FacultyVerifier() {
                       const selectedDec = selectedItem ? decisions[selectedItem.id] : undefined;
                       const linkedList = getEvidenceLinks(selectedDec);
                       const isFacultyTagged = linkedList.some((l) => l.turnIndex === turn.index);
-                      const selectedStatus = selectedItem
-                        ? rubricStatus(selectedItem.aiStatus, selectedDec)
-                        : "missing";
-                      const isAiCited =
-                        selectedStatus !== "missing" && selectedItem?.turnIndex === turn.index;
+                      const isAiCited = selectedItem?.turnIndex === turn.index;
                       const isCited = isFacultyTagged || isAiCited;
                       const turnPins = pins.filter((p) => p.turnIndex === turn.index);
                       const isComposing = pinningTurn === turn.index;
@@ -663,7 +659,7 @@ export function FacultyVerifier() {
                               )}
                               {isCited && (
                                 <Badge variant="verified">
-                                  RUBRIC CRITERIA MET · {formatTime(turn.startSec)}
+                                  EVIDENCE LINKED · {formatTime(turn.startSec)}
                                 </Badge>
                               )}
                             </div>
@@ -678,14 +674,14 @@ export function FacultyVerifier() {
                                       handleToggleEvidence(turn.index, turn.startSec, turn.text);
                                     }}
                                     className={
-                                      isFacultyTagged
+                                      isCited
                                         ? "font-stamp text-[10px] uppercase tracking-wider bg-accent text-paper-elevated px-2 py-0.5 cursor-pointer"
                                         : pickingEvidence
                                           ? "font-stamp text-[10px] uppercase tracking-wider border border-accent text-accent px-2 py-0.5 hover:bg-accent hover:text-paper-elevated cursor-pointer"
                                           : "font-stamp text-[10px] uppercase tracking-wider text-ink-muted hover:text-accent cursor-pointer"
                                     }
                                   >
-                                    {isFacultyTagged ? "Linked ✓" : "+ Evidence"}
+                                    {isCited ? "Linked ✓" : "+ Evidence"}
                                   </button>
                                 )}
                                 <button
