@@ -254,6 +254,25 @@ export function FacultyVerifier() {
     setDecisions((prev) => {
       const existing = prev[id];
       const currentLinks = getEvidenceLinks(existing);
+      const isAiTurn = selectedItem.turnIndex === turnIndex;
+      const isAiActive = isAiTurn && !existing?.unlinkedAiEvidence;
+
+      if (isAiActive) {
+        const nextLinks = currentLinks.filter((l) => l.turnIndex !== turnIndex);
+        return {
+          ...prev,
+          [id]: {
+            ...existing,
+            action: existing?.action ?? rubricStatus(selectedItem.aiStatus),
+            unlinkedAiEvidence: true,
+            evidenceLinks: nextLinks,
+            evidenceTurnIndex: nextLinks[0]?.turnIndex,
+            evidenceTimeSec: nextLinks[0]?.timeSec,
+            evidenceQuote: nextLinks[0]?.quote,
+          },
+        };
+      }
+
       const exists = currentLinks.some((l) => l.turnIndex === turnIndex);
       const nextLinks = exists
         ? currentLinks.filter((l) => l.turnIndex !== turnIndex)
@@ -263,6 +282,7 @@ export function FacultyVerifier() {
         [id]: {
           ...existing,
           action: existing?.action ?? rubricStatus(selectedItem.aiStatus),
+          unlinkedAiEvidence: isAiTurn ? false : existing?.unlinkedAiEvidence,
           evidenceLinks: nextLinks,
           evidenceTurnIndex: nextLinks[0]?.turnIndex,
           evidenceTimeSec: nextLinks[0]?.timeSec,
@@ -619,7 +639,8 @@ export function FacultyVerifier() {
                       const selectedDec = selectedItem ? decisions[selectedItem.id] : undefined;
                       const linkedList = getEvidenceLinks(selectedDec);
                       const isFacultyTagged = linkedList.some((l) => l.turnIndex === turn.index);
-                      const isAiCited = selectedItem?.turnIndex === turn.index;
+                      const isAiCited =
+                        !selectedDec?.unlinkedAiEvidence && selectedItem?.turnIndex === turn.index;
                       const isCited = isFacultyTagged || isAiCited;
                       const turnPins = pins.filter((p) => p.turnIndex === turn.index);
                       const isComposing = pinningTurn === turn.index;

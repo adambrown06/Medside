@@ -207,6 +207,7 @@ export type RubricDecision = {
   reason?: string;
   note?: string;
   evidenceLinks?: EvidenceLink[];
+  unlinkedAiEvidence?: boolean;
   evidenceTurnIndex?: number;
   evidenceTimeSec?: number;
   evidenceQuote?: string;
